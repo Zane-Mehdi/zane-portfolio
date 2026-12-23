@@ -22,9 +22,10 @@ export function Penalties() {
     let instance: PenaltyScene | undefined;
     const observer = new ResizeObserver(() => instance?.resize());
     import('../scene/PenaltyScene')
-      .then(({ PenaltyScene }) => {
-        if (cancelled) return;
-        instance = new PenaltyScene(canvas.current!, still);
+      .then(({ PenaltyScene }) => PenaltyScene.create(canvas.current!, still))
+      .then((created) => {
+        if (cancelled) return created.dispose();
+        instance = created;
         instance.onResult = (scored) => {
           setCall(scored ? 'Goal' : 'Saved');
           setTally((t) => ({ taken: t.taken + 1, scored: t.scored + (scored ? 1 : 0), last: scored }));

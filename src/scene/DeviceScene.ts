@@ -10,28 +10,28 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
-  PCFShadowMap,
   PerspectiveCamera,
-  PMREMGenerator,
   Quaternion,
   Scene,
   SphereGeometry,
   Vector2,
   Vector3,
-  WebGLRenderer,
+  type WebGLRenderer,
   type Material,
   WebGLRenderTarget,
   type ShapeGeometry,
+  type Texture,
 } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CricketView } from './CricketView';
 import { createSquad, type Kits } from './kit';
 import { MatchView } from './MatchView';
 import { DRIVERS, RaceView } from './RaceView';
+import { createRenderer, isPhone, pause, prepare, roomLight } from './renderer';
 import { BROWSER, drawBrowser, drawCricket, drawMatch, drawPlain, drawRace, ScreenTexture } from './screens';
 import { clamp, mix, panel, slab, smooth } from './shapes';
 import { StadiumView } from './StadiumView';
 import { createTable } from './table';
+import { markingsTexture } from './textures';
 
 const FOV = 30;
 const DISTANCE = 15;
@@ -110,7 +110,8 @@ const LANDING: [number, number][] = [
 const SPANS = [6.9, 7.9, 7.8, 7.8, 7.9];
 
 /** Lays a flat, y-up world onto a screen, with x running along its long side. */
-const basis = (x: Vector3, y: Vector3, z: Vector3) => new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z));
+const basis = (x: Vector3, y: Vector3, z: Vector3) =>
+  new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z));
 const ON_PHONE = basis(new Vector3(0, 1, 0), new Vector3(0, 0, 1), new Vector3(1, 0, 0));
 const ON_LAPTOP = basis(new Vector3(1, 0, 0), new Vector3(0, 0, 1), new Vector3(0, -1, 0));
 
@@ -196,6 +197,7 @@ export class DeviceScene {
   private time = 0;
   private last = 0;
   private frame = 0;
+  private tick = 0;
   private width = 1;
   private height = 1;
   private narrow = false;
@@ -212,10 +214,7 @@ export class DeviceScene {
     private canvas: HTMLCanvasElement,
     private still: boolean,
   ) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFShadowMap;
-    this.build();
+    this.renderer = createRenderer(canvas);
     window.addEventListener('pointermove', this.onPointer, { passive: true });
   }
 
@@ -225,19 +224,19 @@ export class DeviceScene {
       document.fonts.load("800 expanded 40px 'Archivo Variable'"),
     ]);
     const scene = new DeviceScene(canvas, still);
-    scene.warm();
+    await scene.build();
+    await scene.warm();
     scene.resize();
     return scene;
   }
 
   // ---------------------------------------------------------------- building
 
-  private build() {
+  /** Built in steps, because this happens while people are already scrolling. */
+  private async build() {
     const { scene, renderer, phone, laptop } = this;
     const anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const pmrem = new PMREMGenerator(renderer);
-    const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    pmrem.dispose();
+    const environment = await roomLight(renderer);
     scene.environment = environment;
     scene.environmentIntensity = 0.5;
     scene.add(new HemisphereLight('#ffffff', '#9aa3b8', 1.5));
@@ -254,18 +253,27 @@ export class DeviceScene {
     this.buildLaptop();
     scene.add(phone, laptop);
 
-    this.buildPhoneActs(anisotropy);
-    this.buildLaptopActs(anisotropy);
+    await pause();
+
+    const markings = markingsTexture(anisotropy, 110);
+    await pause();
+    await this.buildPhoneActs(anisotropy, markings);
+    await this.buildLaptopActs(anisotropy);
     this.flick = new Mesh(
       new SphereGeometry(0.17, 32, 20),
       new MeshStandardMaterial({ color: '#ffc629', roughness: 0.3, emissive: '#ffc629', emissiveIntensity: 0.2 }),
     );
     this.flick.castShadow = true;
     scene.add(this.flick);
-    this.films = [this.filmMatch(1, LEAGUE, anisotropy), this.filmMatch(LAST, BARCELONA, anisotropy)];
-    for (const film of this.films) {
+    for (const [chapter, kits] of [
+      [1, LEAGUE],
+      [LAST, BARCELONA],
+    ] as const) {
+      const film = this.filmMatch(chapter, kits, anisotropy, markings);
       film.scene.environment = environment;
       film.scene.environmentIntensity = 0.5;
+      this.films.push(film);
+      await pause();
     }
   }
 
@@ -273,7 +281,7 @@ export class DeviceScene {
    * Draws every world and screen once, before anyone sees them. Otherwise the
    * graphics card would stop to prepare each one in the middle of its entrance.
    */
-  private warm() {
+  private async warm() {
     this.renderer.setSize(64, 64, false);
     for (const [device, poses] of [
       [this.phone, PHONE_POSES],
@@ -284,16 +292,27 @@ export class DeviceScene {
     }
     this.camera.position.set(0, 0, 30);
     for (const film of this.films) {
+      await prepare(this.renderer, film.scene, film.camera, film.target);
       film.update(0);
-      this.renderer.setRenderTarget(film.target);
-      this.renderer.render(film.scene, film.camera);
+      this.shoot(film);
+      await pause();
     }
-    this.renderer.setRenderTarget(null);
-    for (const { world } of this.acts) {
+    await prepare(this.renderer, this.scene, this.camera);
+    for (const { world, glass } of this.acts) {
+      for (const act of this.acts) act.world.visible = act.glass.visible = false;
+      world.visible = glass.visible = true;
       world.setGrow(1);
       world.update(0);
+      this.renderer.render(this.scene, this.camera);
+      await pause();
     }
-    this.renderer.render(this.scene, this.camera);
+  }
+
+  /** Puts the next frame of a film on its screen. */
+  private shoot(film: Film) {
+    this.renderer.setRenderTarget(film.target);
+    this.renderer.render(film.scene, film.camera);
+    this.renderer.setRenderTarget(null);
   }
 
   private body(w: number, h: number, depth: number, r: number) {
@@ -319,7 +338,10 @@ export class DeviceScene {
     keys.rotation.x = -Math.PI / 2;
     keys.position.set(0, 0.026, 0.95);
     keys.receiveShadow = true;
-    const pad = new Mesh(panel(1.9, 0.92, 0.08), new MeshStandardMaterial({ color: '#aab6c8', roughness: 0.4, metalness: 0.5 }));
+    const pad = new Mesh(
+      panel(1.9, 0.92, 0.08),
+      new MeshStandardMaterial({ color: '#aab6c8', roughness: 0.4, metalness: 0.5 }),
+    );
     pad.rotation.x = -Math.PI / 2;
     pad.position.set(0, 0.026, 2.18);
     pad.receiveShadow = true;
@@ -340,7 +362,15 @@ export class DeviceScene {
   }
 
   /** Puts a world on a device. `x` and `y` place it on the glass. */
-  private stage(chapter: number, device: 'phone' | 'laptop', world: World, map: ScreenTexture, scale: number, x: number, y: number) {
+  private stage(
+    chapter: number,
+    device: 'phone' | 'laptop',
+    world: World,
+    map: ScreenTexture,
+    scale: number,
+    x: number,
+    y: number,
+  ) {
     const { w, h, face } = device === 'phone' ? PHONE : LAPTOP;
     const glass = new Mesh(
       panel(w, h, device === 'phone' ? 0.36 : 0.1),
@@ -359,34 +389,39 @@ export class DeviceScene {
     this.acts.push({ chapter, world, glass, masked });
   }
 
-  private buildPhoneActs(anisotropy: number) {
-    const screen = (paint: ConstructorParameters<typeof ScreenTexture>[3]) => new ScreenTexture(828, 1788, anisotropy, paint);
+  private async buildPhoneActs(anisotropy: number, markings: Texture) {
+    const screen = (paint: ConstructorParameters<typeof ScreenTexture>[3]) =>
+      new ScreenTexture(828, 1788, anisotropy, paint);
 
-    const spurs = new StadiumView(anisotropy, {
+    const spurs = new StadiumView(markings, {
       tiers: ['#8390ba', '#3a4a85', '#132257'],
       roof: '#ffffff',
       pin: '#ffc629',
     });
     this.stage(0, 'phone', spurs, screen(drawPlain('#e6e6f0', '#132257')), 1, 0, -0.12);
+    await pause();
 
     const score = { home: 1, away: 1 };
     const matchTexture = screen(drawMatch(score));
-    const match = new MatchView(anisotropy, 1.45, createSquad(LEAGUE));
+    const match = new MatchView(markings, 1.45, createSquad(LEAGUE));
     match.onGoal = () => {
       Object.assign(score, { home: 1 + match.match.score.home, away: 1 + match.match.score.away });
       matchTexture.redraw();
     };
     this.stage(1, 'phone', match, matchTexture, 0.248, 0, -0.62);
+    await pause();
 
-    const barcelona = new StadiumView(anisotropy, {
+    const barcelona = new StadiumView(markings, {
       tiers: ['#a50044', '#2a63b8', '#a50044'],
       pin: '#fdc52c',
     });
     this.stage(LAST, 'phone', barcelona, screen(drawPlain('#181733', '#ffffff')), 1, 0, -0.12);
+    await pause();
   }
 
-  private buildLaptopActs(anisotropy: number) {
-    const screen = (paint: ConstructorParameters<typeof ScreenTexture>[3]) => new ScreenTexture(1600, 1019, anisotropy, paint);
+  private async buildLaptopActs(anisotropy: number) {
+    const screen = (paint: ConstructorParameters<typeof ScreenTexture>[3]) =>
+      new ScreenTexture(1600, 1019, anisotropy, paint);
 
     const race = new RaceView({ kerb: '#00c8ff', city: ['#ffffff', '#dfe1ff', '#b7bbff', '#8f95ff'] });
     const raceTexture = screen(
@@ -397,14 +432,16 @@ export class DeviceScene {
     );
     race.onOrder = () => raceTexture.redraw();
     this.stage(2, 'laptop', race, raceTexture, 1.12, 0.63, -0.24);
+    await pause();
 
     const cricket = new CricketView('#ff0082', '#ffffff');
     const cricketTexture = screen(drawCricket(() => cricket));
     cricket.onBall = () => cricketTexture.redraw();
     this.stage(3, 'laptop', cricket, cricketTexture, 1.12, 0.45, -0.38);
+    await pause();
   }
 
-  private filmMatch(chapter: number, kits: Kits, anisotropy: number): Film {
+  private filmMatch(chapter: number, kits: Kits, anisotropy: number, markings: Texture): Film {
     const scene = new Scene();
     scene.add(new HemisphereLight('#ffffff', '#8fa3c8', 1.5));
     const sun = new DirectionalLight('#ffffff', 2.2);
@@ -413,17 +450,28 @@ export class DeviceScene {
     sun.shadow.mapSize.set(1024, 1024);
     Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 0.1, far: 48 });
     sun.shadow.normalBias = 0.02;
-    const view = new MatchView(anisotropy, 1.3, createSquad(kits));
+    const view = new MatchView(markings, 1.3, createSquad(kits, 0.4));
     scene.add(sun, createTable(anisotropy), view);
 
     const height = LAPTOP.h * (1 - BROWSER);
     const camera = new PerspectiveCamera(30, LAPTOP.w / height, 0.1, 80);
-    const target = new WebGLRenderTarget(1280, Math.round((1280 * height) / LAPTOP.w), { type: HalfFloatType, samples: 4 });
+    const wide = isPhone() ? 800 : 1280;
+    const target = new WebGLRenderTarget(wide, Math.round((wide * height) / LAPTOP.w), {
+      type: HalfFloatType,
+      samples: 4,
+    });
     const chrome = new Mesh(
       panel(LAPTOP.w, LAPTOP.h, 0.1),
-      new MeshBasicMaterial({ map: new ScreenTexture(1600, 1019, anisotropy, drawBrowser), transparent: true, depthWrite: false }),
+      new MeshBasicMaterial({
+        map: new ScreenTexture(1600, 1019, anisotropy, drawBrowser),
+        transparent: true,
+        depthWrite: false,
+      }),
     );
-    const picture = new Mesh(panel(LAPTOP.w, height, 0.02), new MeshBasicMaterial({ map: target.texture, transparent: true, depthWrite: false }));
+    const picture = new Mesh(
+      panel(LAPTOP.w, height, 0.02),
+      new MeshBasicMaterial({ map: target.texture, transparent: true, depthWrite: false }),
+    );
     chrome.position.set(0, 2.05, LAPTOP.face);
     picture.position.set(0, 2.05 - (LAPTOP.h * BROWSER) / 2, LAPTOP.face + 0.004);
     const masked = { value: 0 };
@@ -453,8 +501,10 @@ export class DeviceScene {
   // ---------------------------------------------------------------- controls
 
   resize() {
-    this.width = this.canvas.clientWidth || 1;
-    this.height = this.canvas.clientHeight || 1;
+    const { clientWidth, clientHeight } = this.canvas;
+    if (clientWidth === this.width && clientHeight === this.height) return;
+    this.width = clientWidth || 1;
+    this.height = clientHeight || 1;
     this.narrow = this.width < 900 && this.width < this.height;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.narrow ? 2 : 1.75));
     this.renderer.setSize(this.width, this.height, false);
@@ -611,9 +661,9 @@ export class DeviceScene {
       });
       if (!on) continue;
       film.update(dt);
-      this.renderer.setRenderTarget(film.target);
-      this.renderer.render(film.scene, film.camera);
-      this.renderer.setRenderTarget(null);
+      this.tick++;
+      // On a phone the film is tiny, so half the frames are enough.
+      if (!this.narrow || !dt || this.tick % 2) this.shoot(film);
     }
     this.renderer.render(this.scene, this.camera);
     if (moving) this.onMove({ from, to, t, ...this.circle });
@@ -707,7 +757,8 @@ export class DeviceScene {
     const tan = Math.tan((FOV * Math.PI) / 360);
     const { top, bottom } = this.clear;
     const free = Math.max(120, h - top - bottom);
-    let distance = Math.max(DISTANCE, units / (2 * tan * room));
+    // Narrow screens also leave a little room for the marker down the right edge.
+    let distance = Math.max(DISTANCE, (units * (narrow ? 1.07 : 1)) / (2 * tan * room));
     if (narrow) distance = Math.max(distance, (TALL * h) / (2 * tan * free));
     const pixels = h / (2 * tan * distance);
     const up = narrow ? h / 2 - (top + free / 2) - MIDDLE * pixels : 0;

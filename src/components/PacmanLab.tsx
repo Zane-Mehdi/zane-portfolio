@@ -137,7 +137,13 @@ export function PacmanLab() {
   const wins = stats.history.filter(Boolean).length;
   return (
     <div className="lab">
-      <canvas ref={canvas} width={SIZE} height={SIZE} role="img" aria-label="Pacman playing on a small grid with one ghost" />
+      <canvas
+        ref={canvas}
+        width={SIZE}
+        height={SIZE}
+        role="img"
+        aria-label="Pacman playing on a small grid with one ghost"
+      />
       <div className="lab__side">
         <p className="lab__score" aria-live={busy ? 'off' : 'polite'}>
           {stats.games ? (

@@ -2,6 +2,7 @@
   position: relative;
   height: 520vh;
   height: 520svh;
+  background: var(--client);
 }
 
 /* Each client's own colours. */
@@ -43,9 +44,11 @@
 .work__view {
   position: sticky;
   top: 0;
+  /* The tallest the screen gets, so nothing shows below when Safari hides its bars. */
   height: 100vh;
-  height: 100svh;
+  height: 100lvh;
   overflow: hidden;
+  background: inherit;
 }
 
 /* Everything on the page that belongs to one client. While moving there are two:
@@ -88,7 +91,10 @@
 
 .work__copy {
   position: absolute;
-  inset: 0 auto 0 var(--gutter);
+  inset: 0 auto auto var(--gutter);
+  /* The shortest, so the text never sits under those bars. */
+  height: 100vh;
+  height: 100svh;
   --disc: 3.5rem;
   --beside: 1.1rem;
   width: min(40vw, 46rem);
@@ -98,7 +104,7 @@
   pointer-events: none;
 }
 
-.work__bars {
+.work__rail {
   display: none;
 }
 
@@ -313,28 +319,32 @@
     height: 440svh;
   }
 
-  .work__bars {
-    display: flex;
+  /* Stacked down the edge, because the next client is further down. */
+  .work__rail {
+    position: absolute;
+    top: 50svh;
+    right: calc(var(--gutter) / 2 - 2px);
+    display: grid;
     gap: 0.35rem;
+    translate: 0 -50%;
   }
 
-  .work__bars i {
-    flex: 1;
-    max-width: 4rem;
-    height: 4px;
+  .work__rail i {
+    width: 4px;
+    height: 1.5rem;
     border-radius: 2px;
     background: color-mix(in srgb, var(--name) 30%, transparent);
   }
 
-  .work__bars [data-on] {
+  .work__rail [data-on] {
     background: var(--name);
   }
 
   .work__copy {
-    inset: 0 var(--gutter);
+    right: var(--gutter);
     width: auto;
     padding: 0.9rem 0 clamp(1rem, 3svh, 3rem);
-    grid-template-rows: auto 1fr auto auto;
+    grid-template-rows: auto 1fr auto;
     align-content: stretch;
     gap: 0.5rem;
   }
@@ -398,7 +408,7 @@
 /* A phone on its side has room for the text beside the device. */
 @media (max-width: 899px) and (min-aspect-ratio: 1/1) {
   .work__copy {
-    inset: 0 auto 0 var(--gutter);
+    right: auto;
     width: 38vw;
     padding: 0;
     grid-template-rows: none;
@@ -463,13 +473,14 @@
   position: static;
 }
 
-.work[data-status='failed'] :is(canvas, .work__note) {
+.work[data-status='failed'] :is(canvas, .work__note, .work__rail) {
   display: none;
 }
 
 .work[data-status='failed'] .work__copy {
   position: static;
   width: auto;
+  height: auto;
   padding: 6rem var(--gutter);
 }
 

@@ -26,9 +26,9 @@ export function BackToTop() {
       else if (down) setShown(false);
 
       // On phones the client's name sits at the bottom, so stay above it.
-      const bars = document.querySelector('.work__bars')?.getBoundingClientRect();
-      const inWay = bars && bars.height > 0 && bars.right > innerWidth - 80 && work.top <= 0 && work.bottom > innerHeight * 0.6;
-      setRaise(inWay ? innerHeight - bars.top + 12 : 0);
+      const text = document.querySelector('.chapters')!.getBoundingClientRect();
+      const inWay = text.right > innerWidth - 80 && work.top <= 0 && work.bottom > innerHeight * 0.6;
+      setRaise(inWay ? innerHeight - text.top + 12 : 0);
     };
     addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);
@@ -57,7 +57,14 @@ export function BackToTop() {
         onClick={() => void go()}
       >
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path d="M12 20V5M5 11.5 12 4.5l7 7" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M12 20V5M5 11.5 12 4.5l7 7"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </svg>
       </button>
       <div ref={curtain} className="curtain" aria-hidden="true" />

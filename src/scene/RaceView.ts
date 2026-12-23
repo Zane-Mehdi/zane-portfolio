@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { COLORS } from './kit';
+import { paint } from './shapes';
 
 const UP = new Vector3(0, 1, 0);
 const SAMPLES = 320;
@@ -48,30 +49,23 @@ export const DRIVERS = [
   { name: 'Violet', color: '#a98bff' },
 ];
 
-function tint(g: BufferGeometry, color: string) {
-  const flat = g.index ? g.toNonIndexed() : g;
-  const c = new Color(color);
-  const n = flat.getAttribute('position').count;
-  const data = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(data, i * 3);
-  flat.setAttribute('color', new BufferAttribute(data, 3));
-  return flat;
-}
-
 /** A small open-wheel car pointing along +x. */
 function carGeometry(color: string) {
   const dark = '#141a2b';
   const wheel = (x: number, z: number) =>
-    tint(new CylinderGeometry(0.045, 0.045, 0.045, 18).rotateX(Math.PI / 2).translate(x, 0.045, z), dark);
-  const nose = new CylinderGeometry(0.014, 0.05, 0.22, 4).rotateY(Math.PI / 4).rotateZ(-Math.PI / 2).translate(0.17, 0.055, 0);
+    paint(new CylinderGeometry(0.045, 0.045, 0.045, 18).rotateX(Math.PI / 2).translate(x, 0.045, z), dark);
+  const nose = new CylinderGeometry(0.014, 0.05, 0.22, 4)
+    .rotateY(Math.PI / 4)
+    .rotateZ(-Math.PI / 2)
+    .translate(0.17, 0.055, 0);
   return mergeGeometries([
-    tint(new BoxGeometry(0.26, 0.05, 0.1).translate(-0.05, 0.058, 0), color),
-    tint(new BoxGeometry(0.17, 0.045, 0.19).translate(-0.05, 0.045, 0), color),
-    tint(nose, color),
-    tint(new BoxGeometry(0.05, 0.014, 0.23).translate(0.26, 0.03, 0), color),
-    tint(new BoxGeometry(0.14, 0.07, 0.014).translate(-0.13, 0.11, 0), color),
-    tint(new BoxGeometry(0.045, 0.014, 0.21).translate(-0.22, 0.145, 0), color),
-    tint(new BoxGeometry(0.08, 0.04, 0.055).translate(-0.01, 0.098, 0), dark),
+    paint(new BoxGeometry(0.26, 0.05, 0.1).translate(-0.05, 0.058, 0), color),
+    paint(new BoxGeometry(0.17, 0.045, 0.19).translate(-0.05, 0.045, 0), color),
+    paint(nose, color),
+    paint(new BoxGeometry(0.05, 0.014, 0.23).translate(0.26, 0.03, 0), color),
+    paint(new BoxGeometry(0.14, 0.07, 0.014).translate(-0.13, 0.11, 0), color),
+    paint(new BoxGeometry(0.045, 0.014, 0.21).translate(-0.22, 0.145, 0), color),
+    paint(new BoxGeometry(0.08, 0.04, 0.055).translate(-0.01, 0.098, 0), dark),
     wheel(0.14, 0.1),
     wheel(0.14, -0.1),
     wheel(-0.16, 0.105),
@@ -124,19 +118,29 @@ export class RaceView extends Group {
     }
     this.track.add(
       this.ribbon(-WIDTH / 2, WIDTH / 2, 0, 0.05, () => '#3a4258'),
-      this.ribbon(-WIDTH / 2 - 0.045, -WIDTH / 2, 0.012, 0.07, (i) => (Math.floor(i / 4) % 2 ? '#ffffff' : this.theme.kerb)),
-      this.ribbon(WIDTH / 2, WIDTH / 2 + 0.045, 0.012, 0.07, (i) => (Math.floor(i / 4) % 2 ? '#ffffff' : this.theme.kerb)),
+      this.ribbon(-WIDTH / 2 - 0.045, -WIDTH / 2, 0.012, 0.07, (i) =>
+        Math.floor(i / 4) % 2 ? '#ffffff' : this.theme.kerb,
+      ),
+      this.ribbon(WIDTH / 2, WIDTH / 2 + 0.045, 0.012, 0.07, (i) =>
+        Math.floor(i / 4) % 2 ? '#ffffff' : this.theme.kerb,
+      ),
       this.ribbon(-0.007, 0.007, 0.003, 0.003, (i) => (i % 8 < 4 ? '#8c96b0' : '#3a4258')),
     );
     this.add(this.track);
     this.buildCity();
 
-    const paint = new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1 });
+    const shell = new MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.1 });
     DRIVERS.forEach((d, i) => {
-      const mesh = new Mesh(carGeometry(d.color), paint);
+      const mesh = new Mesh(carGeometry(d.color), shell);
       mesh.castShadow = true;
       this.add(mesh);
-      this.cars.push({ mesh, travelled: 1 - i * 0.05, pace: 1 - i * 0.004, lane: i % 2 ? 0.07 : -0.07, phase: i * 1.7 });
+      this.cars.push({
+        mesh,
+        travelled: 1 - i * 0.05,
+        pace: 1 - i * 0.004,
+        lane: i % 2 ? 0.07 : -0.07,
+        phase: i * 1.7,
+      });
     });
     this.place();
   }
@@ -236,9 +240,16 @@ export class RaceView extends Group {
     }
     const rise = Math.max(0, Math.min(1, this.grow * 2.4 - 1.4));
     this.lots.forEach((lot, i) => {
-      const t = Math.max(0, Math.min(1, this.grow * 1.9 - 0.5 - ((i * 7) % this.lots.length) / this.lots.length * 0.4));
+      const t = Math.max(
+        0,
+        Math.min(1, this.grow * 1.9 - 0.5 - (((i * 7) % this.lots.length) / this.lots.length) * 0.4),
+      );
       const pop = t === 0 ? 0.001 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
-      this.m.compose(this.v.set(lot.x, 0, lot.z), this.q.identity(), this.s.set(lot.w, Math.max(0.001, lot.h * pop), lot.d));
+      this.m.compose(
+        this.v.set(lot.x, 0, lot.z),
+        this.q.identity(),
+        this.s.set(lot.w, Math.max(0.001, lot.h * pop), lot.d),
+      );
       this.buildings.setMatrixAt(i, this.m);
     });
     this.buildings.instanceMatrix.needsUpdate = true;

@@ -6,11 +6,9 @@ import {
   MeshBasicMaterial,
   MeshLambertMaterial,
   MeshStandardMaterial,
-  PCFShadowMap,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
-  PMREMGenerator,
   Quaternion,
   Raycaster,
   RingGeometry,
@@ -20,14 +18,14 @@ import {
   SphereGeometry,
   Vector2,
   Vector3,
-  WebGLRenderer,
+  type WebGLRenderer,
 } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { COLORS, createSquad, pickLook } from './kit';
 import { Match, PITCH, type Disc, type Team } from './physics';
+import { createRenderer, isPhone, pause, prepare, roomLight } from './renderer';
 import { StandsView } from './StandsView';
 import { createGoal, createMarkings, createTable } from './table';
-import { ballTexture, nameTexture } from './textures';
+import { ballTexture, markingsTexture, nameTexture } from './textures';
 
 const FOV = 32;
 const STEP = 1 / 120;
@@ -55,6 +53,8 @@ interface Figure {
 export interface PitchOptions {
   reducedMotion: boolean;
   labels: HTMLElement[];
+  /** How much of the canvas is always in view, whatever the browser's bars do. */
+  visibleHeight: () => number;
   onScore: (score: { home: number; away: number }, by: Team) => void;
   onFlick: () => void;
 }
@@ -73,7 +73,9 @@ export class PitchScene {
   private arrow!: Mesh<ShapeGeometry, MeshBasicMaterial>;
 
   private width = 1;
+  /** The part no browser bar can cover. The canvas carries on below it. */
   private height = 1;
+  private canvasHeight = 1;
   private portrait = false;
   private progress = 0;
   private pointer = new Vector2(0, 0);
@@ -101,11 +103,8 @@ export class PitchScene {
     private canvas: HTMLCanvasElement,
     private opts: PitchOptions,
   ) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = createRenderer(canvas, false);
     this.renderer.setClearColor(COLORS.turf);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = PCFShadowMap;
-    this.build();
     this.match.onGoal = (team) => {
       opts.onScore({ ...this.match.score }, team);
       this.resetAt = this.time + 2.8;
@@ -122,21 +121,22 @@ export class PitchScene {
 
   static async create(canvas: HTMLCanvasElement, opts: PitchOptions) {
     const stage = new PitchScene(canvas, opts);
-    await stage.resize();
+    await stage.build();
+    stage.measure();
+    await stage.layName();
+    await prepare(stage.renderer, stage.scene, stage.camera);
+    stage.draw(0);
     return stage;
   }
 
   // ---------------------------------------------------------------- building
 
-  private build() {
+  private async build() {
     const { scene, renderer } = this;
     const anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-    const pmrem = new PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = await roomLight(renderer);
     scene.environmentIntensity = 0.42;
-    pmrem.dispose();
-
     scene.add(new HemisphereLight('#ffffff', '#4d8f6c', 1.15));
     const sun = new DirectionalLight('#fff6e6', 2.25);
     sun.position.set(-9, 13, -7);
@@ -147,8 +147,10 @@ export class PitchScene {
     sun.shadow.radius = 3;
     scene.add(sun);
 
-    scene.add(createTable(anisotropy), createMarkings(anisotropy));
+    scene.add(createTable(anisotropy), createMarkings(markingsTexture(anisotropy, isPhone() ? 120 : 200)));
     for (const side of [-1, 1]) scene.add(createGoal(side));
+
+    await pause();
 
     const plastic = new MeshStandardMaterial({ vertexColors: true, roughness: 0.38 });
     const squad = createSquad();
@@ -173,6 +175,8 @@ export class PitchScene {
         spotZ: disc.team === 'away' ? -PITCH.halfWidth - 1.6 : disc.z,
       });
     });
+
+    await pause();
 
     this.ball = new Mesh(
       new SphereGeometry(this.match.ball.r, 28, 20),
@@ -204,7 +208,10 @@ export class PitchScene {
     this.arrow.position.y = 0.03;
     this.arrow.renderOrder = 4;
     this.arrow.visible = false;
-    const outline = new Mesh(this.arrow.geometry, new MeshBasicMaterial({ color: '#ffffff', depthWrite: false, transparent: true }));
+    const outline = new Mesh(
+      this.arrow.geometry,
+      new MeshBasicMaterial({ color: '#ffffff', depthWrite: false, transparent: true }),
+    );
     outline.scale.set(1.05, 1, 1.75);
     outline.position.set(-0.02, -0.001, 0);
     outline.renderOrder = 3;
@@ -237,7 +244,13 @@ export class PitchScene {
     this.raiseStands();
     const portrait = this.portrait;
     const [w, h] = portrait ? [9.3, 12.2] : [14.6, 8.9];
-    const map = await nameTexture(['ZANE', 'MEHDI'], w, h, this.renderer.capabilities.getMaxAnisotropy());
+    const map = await nameTexture(
+      ['ZANE', 'MEHDI'],
+      w,
+      h,
+      this.renderer.capabilities.getMaxAnisotropy(),
+      isPhone() ? 120 : 190,
+    );
     if (this.disposed || portrait !== this.nameIsPortrait) return map.dispose();
     if (this.name) {
       this.scene.remove(this.name);
@@ -261,21 +274,29 @@ export class PitchScene {
 
   // ---------------------------------------------------------------- controls
 
-  async resize() {
-    const { clientWidth, clientHeight } = this.canvas;
-    this.width = clientWidth || 1;
-    this.height = clientHeight || 1;
+  private measure() {
+    this.width = this.canvas.clientWidth || 1;
+    this.canvasHeight = this.canvas.clientHeight || 1;
+    this.height = this.opts.visibleHeight() || this.canvasHeight;
     this.portrait = this.width / this.height < 0.95;
     const cap = this.width < 700 ? 2 : 1.75;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, cap));
-    this.renderer.setSize(this.width, this.height, false);
+    this.renderer.setSize(this.width, this.canvasHeight, false);
+  }
+
+  async resize() {
+    const { clientWidth, clientHeight } = this.canvas;
+    if (clientWidth === this.width && clientHeight === this.canvasHeight) return;
+    this.measure();
     await this.layName();
     if (!this.disposed) this.draw(0);
   }
 
   /** 0 is the match, 1 is the overhead line-up. */
   setProgress(p: number) {
-    this.progress = clamp(p);
+    const progress = clamp(p);
+    if (progress === this.progress) return;
+    this.progress = progress;
     if (!this.frame && !this.disposed) this.draw(0);
   }
 
@@ -498,7 +519,7 @@ export class PitchScene {
     camera.lookAt(0, 0, 0);
     const sx = portrait ? 0 : -((1 - share) / 2) * t;
     const sy = portrait ? mix(0.029 + 57.5 / h, -0.13, t) : mix(0.062, 0, t);
-    camera.setViewOffset(w, h, sx * w, sy * h, w, h);
+    camera.setViewOffset(w, h, sx * w, sy * h, w, this.canvasHeight);
   }
 
   private placePieces(dt: number) {
@@ -552,7 +573,8 @@ export class PitchScene {
       else this.axis.set(1, 0, 0);
 
       const { ball } = this.match;
-      const face = disc.keeper || t > 0 ? (home ? Math.PI / 2 : -Math.PI / 2) : Math.atan2(ball.x - disc.x, ball.z - disc.z);
+      const face =
+        disc.keeper || t > 0 ? (home ? Math.PI / 2 : -Math.PI / 2) : Math.atan2(ball.x - disc.x, ball.z - disc.z);
       let turn = face - f.heading;
       turn = Math.atan2(Math.sin(turn), Math.cos(turn));
       f.heading += dt ? turn * (1 - Math.exp(-3 * dt)) : turn;
@@ -604,14 +626,10 @@ export class PitchScene {
       const f = home[i];
       if (!f) return;
       const below = 0.62;
-      this.v.set(
-        f.mesh.position.x - (this.portrait ? below : 0),
-        0,
-        f.mesh.position.z + (this.portrait ? 0 : below),
-      );
+      this.v.set(f.mesh.position.x - (this.portrait ? below : 0), 0, f.mesh.position.z + (this.portrait ? 0 : below));
       this.v.project(this.camera);
       const x = (this.v.x * 0.5 + 0.5) * this.width;
-      const y = (-this.v.y * 0.5 + 0.5) * this.height;
+      const y = (-this.v.y * 0.5 + 0.5) * this.canvasHeight;
       el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translateX(-50%)`;
     });
   }

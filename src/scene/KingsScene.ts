@@ -1,7 +1,6 @@
 import {
   BoxGeometry,
-  BufferAttribute,
-  BufferGeometry,
+  type BufferGeometry,
   CapsuleGeometry,
   Color,
   CylinderGeometry,
@@ -13,7 +12,6 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
-  PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
@@ -22,10 +20,12 @@ import {
   SphereGeometry,
   Vector2,
   Vector3,
-  WebGLRenderer,
+  type WebGLRenderer,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FIRST } from './first';
+import { createRenderer, prepare } from './renderer';
+import { paint } from './shapes';
 
 const STEP = { x: 0.62, z: 0.74 };
 const HEAD = 0.99;
@@ -42,16 +42,6 @@ const GOWN = '#0f1830';
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const inOutCubic = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
-
-function paint(geometry: BufferGeometry, color: string) {
-  const g = geometry.index ? geometry.toNonIndexed() : geometry;
-  const c = new Color(color);
-  const n = g.getAttribute('position').count;
-  const colors = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) c.toArray(colors, i * 3);
-  g.setAttribute('color', new BufferAttribute(colors, 3));
-  return g;
-}
 
 interface Graduate {
   x: number;
@@ -82,16 +72,21 @@ export class KingsScene {
   private wait = -1;
   private queued = false;
 
-  constructor(
+  static async create(canvas: HTMLCanvasElement, still: boolean, covered: () => number) {
+    const kings = new KingsScene(canvas, still, covered);
+    await prepare(kings.renderer, kings.scene, kings.camera);
+    kings.resize();
+    return kings;
+  }
+
+  private constructor(
     private canvas: HTMLCanvasElement,
     private still: boolean,
     /** Pixels at the bottom of the canvas that the text covers. */
     private covered: () => number,
   ) {
     this.tilt = still ? 1 : 0;
-    const renderer = (this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true }));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFShadowMap;
+    this.renderer = createRenderer(canvas);
     const { scene } = this;
     scene.add(new HemisphereLight('#ffffff', '#ffb9a8', 1.9));
     const sun = new DirectionalLight('#ffffff', 2.6);
@@ -147,7 +142,7 @@ export class KingsScene {
           .translate(s * 0.062, 0.56, 0.168),
         '#ffffff',
       );
-    const base = mergeGeometries([paint(new LatheGeometry(dome, 24), '#ffffff'), stole(-1), stole(1)])!;
+    const base = mergeGeometries([paint(new LatheGeometry(dome, 18), '#ffffff'), stole(-1), stole(1)])!;
     // Tinted per person by skin. The gown is so dark that the tint does not show.
     const body = mergeGeometries([
       paint(new CylinderGeometry(0.115, 0.215, 0.62, 14).translate(0, 0.44, 0), GOWN),
@@ -198,7 +193,6 @@ export class KingsScene {
       this.bodies.setColorAt(i, skin);
       this.arms.setColorAt(i, skin);
     }
-    this.resize();
   }
 
   /** Plays the arrival once: the camera drops from overhead, then the caps go up. */

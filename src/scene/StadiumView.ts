@@ -13,6 +13,7 @@ import {
   Shape,
   SphereGeometry,
   Vector3,
+  type Texture,
 } from 'three';
 import { COLORS } from './kit';
 import { backOut, clamp, mix, panel, rounded, smooth } from './shapes';
@@ -57,7 +58,7 @@ export class StadiumView extends Group {
   private readonly s = new Vector3();
 
   constructor(
-    anisotropy: number,
+    markings: Texture,
     private theme: StadiumTheme,
   ) {
     super();
@@ -94,10 +95,13 @@ export class StadiumView extends Group {
     this.stands.frustumCulled = false;
     this.paint();
 
-    const turf = new Mesh(panel(2.02, 1.36, 0.05).rotateX(-Math.PI / 2), new MeshLambertMaterial({ color: COLORS.turf }));
+    const turf = new Mesh(
+      panel(2.02, 1.36, 0.05).rotateX(-Math.PI / 2),
+      new MeshLambertMaterial({ color: COLORS.turf }),
+    );
     turf.position.y = 0.012;
     turf.receiveShadow = true;
-    const lines = createMarkings(anisotropy);
+    const lines = createMarkings(markings);
     lines.scale.setScalar(0.118);
     lines.position.y = 0.02;
 
@@ -116,7 +120,10 @@ export class StadiumView extends Group {
       new SphereGeometry(0.13, 24, 16),
       new MeshStandardMaterial({ color: theme.pin, roughness: 0.3, emissive: theme.pin, emissiveIntensity: 0.25 }),
     );
-    this.pinStem = new Mesh(new BoxGeometry(0.03, 1, 0.03).translate(0, 0.5, 0), new MeshStandardMaterial({ color: theme.pin }));
+    this.pinStem = new Mesh(
+      new BoxGeometry(0.03, 1, 0.03).translate(0, 0.5, 0),
+      new MeshStandardMaterial({ color: theme.pin }),
+    );
     this.pin.add(this.pinHead, this.pinStem);
     this.add(turf, lines, this.stands, this.pin);
   }

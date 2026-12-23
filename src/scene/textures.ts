@@ -2,6 +2,8 @@ import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { PITCH } from './physics';
 
 const CHALK = '#f4f7f1';
+/** The size of the pitch markings, with room for the outer lines. */
+export const MARKINGS = { w: PITCH.halfLength * 2 + 0.4, d: PITCH.halfWidth * 2 + 0.4 };
 
 /** Small seeded generator so the chalk looks the same on every visit. */
 function seeded(seed: number) {
@@ -21,13 +23,13 @@ function finish(canvas: HTMLCanvasElement, anisotropy: number) {
 }
 
 /** Knocks specks out of whatever is drawn, the way chalk misses the dips in cloth. */
-function wear(ctx: CanvasRenderingContext2D, w: number, h: number, amount: number) {
+function wear(ctx: CanvasRenderingContext2D, w: number, h: number, amount: number, size: number) {
   const rnd = seeded(77);
   ctx.save();
   ctx.globalCompositeOperation = 'destination-out';
   for (let i = 0; i < amount; i++) {
     ctx.globalAlpha = 0.08 + rnd() * 0.3;
-    const s = 0.8 + rnd() * 1.8;
+    const s = (0.8 + rnd() * 1.8) * size;
     ctx.fillRect(rnd() * w, rnd() * h, s, s);
   }
   ctx.restore();
@@ -43,7 +45,7 @@ export function clothTexture(anisotropy: number) {
   const rnd = seeded(5);
   for (let y = 0; y < s; y++) {
     for (let x = 0; x < s; x++) {
-      const weave = (x % 4 < 2) === (y % 4 < 2) ? 10 : -10;
+      const weave = x % 4 < 2 === y % 4 < 2 ? 10 : -10;
       const v = 226 + weave + (rnd() - 0.5) * 34;
       const i = (y * s + x) * 4;
       img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
@@ -56,12 +58,11 @@ export function clothTexture(anisotropy: number) {
   return t;
 }
 
-/** Mown stripes and pitch markings, laid over the cloth. */
-export function markingsTexture(width: number, depth: number, anisotropy: number) {
-  const px = 200;
+/** Mown stripes and pitch markings, laid over the cloth. `px` is how many pixels one unit gets. */
+export function markingsTexture(anisotropy: number, px: number) {
   const canvas = document.createElement('canvas');
-  canvas.width = width * px;
-  canvas.height = depth * px;
+  canvas.width = MARKINGS.w * px;
+  canvas.height = MARKINGS.d * px;
   const ctx = canvas.getContext('2d')!;
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.scale(px, px);
@@ -104,7 +105,7 @@ export function markingsTexture(width: number, depth: number, anisotropy: number
     }
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  wear(ctx, canvas.width, canvas.height, 26000);
+  wear(ctx, canvas.width, canvas.height, 26000, px / 200);
   return finish(canvas, anisotropy);
 }
 
@@ -118,10 +119,10 @@ function dot(ctx: CanvasRenderingContext2D, x: number, y: number) {
  * The name in chalk. Letters are stretched away from the camera, the same trick
  * used for pitch-side adverts, so they look right from a low angle.
  */
-export async function nameTexture(lines: string[], boxW: number, boxH: number, anisotropy: number) {
+export async function nameTexture(lines: string[], boxW: number, boxH: number, anisotropy: number, sharp: number) {
   const font = "800 expanded 400px 'Archivo Variable', sans-serif";
   await document.fonts.load(font, lines.join(''));
-  const px = Math.min(190, 2600 / Math.max(boxW, boxH));
+  const px = Math.min(sharp, 2600 / Math.max(boxW, boxH));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(boxW * px);
   canvas.height = Math.round(boxH * px);
@@ -141,7 +142,7 @@ export async function nameTexture(lines: string[], boxW: number, boxH: number, a
     ctx.fillText(line, m.actualBoundingBoxLeft, m.actualBoundingBoxAscent);
     ctx.restore();
   });
-  wear(ctx, canvas.width, canvas.height, 42000);
+  wear(ctx, canvas.width, canvas.height, 42000, px / 190);
   return finish(canvas, anisotropy);
 }
 

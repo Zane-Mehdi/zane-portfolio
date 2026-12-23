@@ -1,9 +1,18 @@
-import { BufferAttribute, ExtrudeGeometry, Shape, ShapeGeometry, type Path } from 'three';
+import { BufferAttribute, type BufferGeometry, Color, ExtrudeGeometry, Shape, ShapeGeometry, type Path } from 'three';
 
 export const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 export const smooth = (t: number) => t * t * (3 - 2 * t);
 export const backOut = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2);
+
+/** Gives every point one colour, so parts can be merged into a single mesh. */
+export function paint(geometry: BufferGeometry, color: string) {
+  const c = new Color(color);
+  const count = geometry.getAttribute('position').count;
+  const colors = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) c.toArray(colors, i * 3);
+  return geometry.setAttribute('color', new BufferAttribute(colors, 3));
+}
 
 export function rounded<T extends Shape | Path>(path: T, w: number, h: number, r: number) {
   const x = w / 2;

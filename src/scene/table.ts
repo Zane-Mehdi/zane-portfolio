@@ -10,10 +10,11 @@ import {
   MeshLambertMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
+  type Texture,
 } from 'three';
 import { COLORS } from './kit';
 import { PITCH } from './physics';
-import { clothTexture, markingsTexture } from './textures';
+import { clothTexture, MARKINGS } from './textures';
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -30,12 +31,10 @@ export function createTable(anisotropy: number) {
   return table;
 }
 
-export function createMarkings(anisotropy: number) {
-  const w = PITCH.halfLength * 2 + 0.4;
-  const d = PITCH.halfWidth * 2 + 0.4;
+export function createMarkings(map: Texture) {
   const markings = new Mesh(
-    new PlaneGeometry(w, d).rotateX(-Math.PI / 2),
-    new MeshLambertMaterial({ map: markingsTexture(w, d, anisotropy), transparent: true, depthWrite: false }),
+    new PlaneGeometry(MARKINGS.w, MARKINGS.d).rotateX(-Math.PI / 2),
+    new MeshLambertMaterial({ map, transparent: true, depthWrite: false }),
   );
   markings.receiveShadow = true;
   markings.renderOrder = 1;
@@ -70,7 +69,8 @@ export function createGoal(side: number) {
   for (let j = 1; j <= 7; j++) {
     const t = j / 7;
     pts.push(depth * t, h * (1 - t), -hw, depth * t, h * (1 - t), hw);
-    for (const z of [-hw, hw]) pts.push(0, h * (1 - t), z, depth * t, h * (1 - t), z, depth * t, h * (1 - t), z, depth * t, 0, z);
+    for (const z of [-hw, hw])
+      pts.push(0, h * (1 - t), z, depth * t, h * (1 - t), z, depth * t, h * (1 - t), z, depth * t, 0, z);
   }
   const net = new BufferGeometry();
   net.setAttribute('position', new Float32BufferAttribute(pts, 3));

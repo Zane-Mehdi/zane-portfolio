@@ -9,8 +9,9 @@
 .stage__view {
   position: sticky;
   top: 0;
+  /* The tallest the screen gets, so the pitch still fills it when Safari hides its bars. */
   height: 100vh;
-  height: 100svh;
+  height: 100lvh;
   overflow: hidden;
 }
 
@@ -91,7 +92,9 @@
 
 .hero {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100svh;
   z-index: 2;
   pointer-events: none;
   transition: opacity 0.35s;
@@ -218,7 +221,9 @@
 
 .lineup {
   position: absolute;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100vh;
+  height: 100svh;
   z-index: 2;
   opacity: 0;
   pointer-events: none;
@@ -413,6 +418,7 @@
 
 .stage[data-status='failed'] .lineup {
   position: relative;
+  height: auto;
   padding: 3rem var(--gutter);
   opacity: 1;
   pointer-events: auto;

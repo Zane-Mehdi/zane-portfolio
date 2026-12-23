@@ -37,10 +37,11 @@ const LOOKS = [
 
 export type Squad = Record<Team, BufferGeometry[]>;
 
-export function createSquad(kits = KITS): Squad {
+/** Lower detail suits a full team seen from a distance. */
+export function createSquad(kits = KITS, detail = 0.6): Squad {
   return {
-    home: LOOKS.map(([skin, hair]) => createFigure(kits.home, skin, hair)),
-    away: LOOKS.map(([skin, hair]) => createFigure(kits.away, skin, hair)),
+    home: LOOKS.map(([skin, hair]) => createFigure(kits.home, skin, hair, detail)),
+    away: LOOKS.map(([skin, hair]) => createFigure(kits.away, skin, hair, detail)),
   };
 }
 
@@ -49,4 +50,4 @@ export const pickLook = (squad: Squad, team: Team, i: number) => squad[team][(i 
 
 /** Cricketers wear long trousers and a cap in the team colour. */
 export const createCricketer = (color: string, look: number) =>
-  createFigure(cricketKit(color), LOOKS[look % LOOKS.length][0], color);
+  createFigure(cricketKit(color), LOOKS[look % LOOKS.length][0], color, 0.6);

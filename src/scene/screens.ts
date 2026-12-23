@@ -68,7 +68,12 @@ export const drawMatch =
     box(ctx, w * 0.12, y - 44, 88, 88, 44, purple);
     box(ctx, w * 0.12 + 12, y - 32, 64, 64, 32, '#ffffff');
     box(ctx, w * 0.88 - 88, y - 44, 88, 88, 44, '#e90052');
-    text(ctx, `${score.home} – ${score.away}`, w / 2, y, 128, { wide: true, weight: 800, align: 'center', color: purple });
+    text(ctx, `${score.home} – ${score.away}`, w / 2, y, 128, {
+      wide: true,
+      weight: 800,
+      align: 'center',
+      color: purple,
+    });
     text(ctx, 'Live, second half', w / 2, y + 100, 40, { align: 'center', weight: 650, color: purple });
   };
 

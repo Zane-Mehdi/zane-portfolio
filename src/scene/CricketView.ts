@@ -106,14 +106,23 @@ export class CricketView extends Group {
     person(fielding, 3, BAT_END - 0.42, 0);
     FIELD.forEach(([x, z], i) => person(fielding, i, x, z));
 
-    const blade = new Mesh(new BoxGeometry(0.11, 0.5, 0.05).translate(0, -0.42, 0), new MeshStandardMaterial({ color: '#e8c98d', roughness: 0.5 }));
-    const handle = new Mesh(new CylinderGeometry(0.022, 0.022, 0.2, 8).translate(0, -0.08, 0), new MeshStandardMaterial({ color: COLORS.ink }));
+    const blade = new Mesh(
+      new BoxGeometry(0.11, 0.5, 0.05).translate(0, -0.42, 0),
+      new MeshStandardMaterial({ color: '#e8c98d', roughness: 0.5 }),
+    );
+    const handle = new Mesh(
+      new CylinderGeometry(0.022, 0.022, 0.2, 8).translate(0, -0.08, 0),
+      new MeshStandardMaterial({ color: COLORS.ink }),
+    );
     blade.castShadow = true;
     this.bat.add(blade, handle);
     this.bat.position.set(0.22, 0.66, 0.16);
     this.batter.add(this.bat);
 
-    this.ball = new Mesh(new SphereGeometry(0.052, 20, 14), new MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 }));
+    this.ball = new Mesh(
+      new SphereGeometry(0.052, 20, 14),
+      new MeshStandardMaterial({ color: '#ffffff', roughness: 0.3 }),
+    );
     this.ball.castShadow = true;
     this.add(this.ball);
     this.place();
@@ -162,11 +171,14 @@ export class CricketView extends Group {
     } else {
       const k = clamp((t - CONTACT) / (runs === 6 ? 1.35 : 1.1));
       const out = 1 - (1 - k) ** (runs === 6 ? 1.15 : 2);
-      const height = runs === 6 ? 0.2 + k * 3.1 - k * k * 0.9 : 0.06 + Math.abs(Math.sin(k * Math.PI * 3)) * 0.2 * (1 - k);
+      const height =
+        runs === 6 ? 0.2 + k * 3.1 - k * k * 0.9 : 0.06 + Math.abs(Math.sin(k * Math.PI * 3)) * 0.2 * (1 - k);
       ball.position.set(mix(BAT_END + 0.2, tx, out), height, mix(0, tz, out));
     }
     const leaving = runs === 6 && t > CONTACT ? clamp((t - CONTACT) / 1.35) : 0;
-    ball.scale.setScalar(Math.max(0.001, (1 + leaving * 2.6) * (1 - clamp((leaving - 0.86) / 0.14)) * (t > 2.9 ? 0 : 1)));
+    ball.scale.setScalar(
+      Math.max(0.001, (1 + leaving * 2.6) * (1 - clamp((leaving - 0.86) / 0.14)) * (t > 2.9 ? 0 : 1)),
+    );
 
     const swing = t < CONTACT - 0.14 ? 0 : clamp((t - CONTACT + 0.14) / 0.24);
     const back = 1 - clamp((t - 2.4) / 0.6);

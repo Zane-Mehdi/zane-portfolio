@@ -7,8 +7,11 @@ import type { PitchScene } from '../scene/PitchScene';
 type Status = 'loading' | 'ready' | 'failed';
 type Phase = 'match' | 'moving' | 'lineup';
 
-export function Stage() {
+/** `onSettled` fires once the pitch is ready, or is not coming. */
+export function Stage({ onSettled }: { onSettled: () => void }) {
   const section = useRef<HTMLElement>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const hero = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLOListElement>(null);
   const scene = useRef<PitchScene>(null);
@@ -33,6 +36,7 @@ export function Stage() {
         PitchScene.create(canvas.current!, {
           reducedMotion,
           labels: [...labels.current!.children] as HTMLElement[],
+          visibleHeight: () => hero.current!.clientHeight,
           onScore: setScore,
           onFlick: () => setFlicked(true),
         }),
@@ -61,7 +65,7 @@ export function Stage() {
   useEffect(() => {
     const el = section.current!;
     const onScroll = () => {
-      const travel = el.offsetHeight - innerHeight;
+      const travel = el.offsetHeight - view.current!.offsetHeight;
       const scrolled = Math.max(0, Math.min(1, -el.getBoundingClientRect().top / travel));
       let p = Math.max(0, Math.min(1, (scrolled - 0.03) / 0.6));
       if (reducedMotion) p = p < 0.5 ? 0 : 1;
@@ -82,6 +86,10 @@ export function Stage() {
   }, [current, status]);
 
   useEffect(() => {
+    if (status !== 'loading') onSettled();
+  }, [status, onSettled]);
+
+  useEffect(() => {
     if (status !== 'ready') return;
     if (active) scene.current?.start();
     else scene.current?.stop();
@@ -89,7 +97,7 @@ export function Stage() {
 
   return (
     <section ref={section} className="stage" data-status={status} data-phase={phase} aria-label="Introduction">
-      <div className="stage__view">
+      <div ref={view} className="stage__view">
         <canvas key={String(reducedMotion)} ref={canvas} aria-hidden="true" />
 
         <header className="nav">
@@ -106,7 +114,7 @@ export function Stage() {
           </nav>
         </header>
 
-        <div className="hero" inert={phase !== 'match'}>
+        <div ref={hero} className="hero" inert={phase !== 'match'}>
           <h1>
             <span>Zane</span> <span>Mehdi</span>
           </h1>

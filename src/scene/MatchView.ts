@@ -1,4 +1,4 @@
-import { Group, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3 } from 'three';
+import { Group, Mesh, MeshStandardMaterial, Quaternion, SphereGeometry, Vector3, type Texture } from 'three';
 import { createSquad, pickLook, type Squad } from './kit';
 import { Match, type Team } from './physics';
 import { createGoal, createMarkings } from './table';
@@ -22,17 +22,20 @@ export class MatchView extends Group {
   private readonly v = new Vector3();
 
   constructor(
-    anisotropy: number,
+    markings: Texture,
     private figureScale: number,
     squad: Squad = createSquad(),
   ) {
     super();
-    this.add(createMarkings(anisotropy), createGoal(-1), createGoal(1));
+    this.add(createMarkings(markings), createGoal(-1), createGoal(1));
     const plastic = new MeshStandardMaterial({ vertexColors: true, roughness: 0.38 });
     this.match.discs.forEach((disc, i) => {
       const mesh =
         disc.team === 'ball'
-          ? new Mesh(new SphereGeometry(disc.r, 24, 16), new MeshStandardMaterial({ map: ballTexture(), roughness: 0.35 }))
+          ? new Mesh(
+              new SphereGeometry(disc.r, 24, 16),
+              new MeshStandardMaterial({ map: ballTexture(), roughness: 0.35 }),
+            )
           : new Mesh(pickLook(squad, disc.team, i), plastic);
       mesh.castShadow = mesh.receiveShadow = true;
       if (disc.team !== 'ball') this.players.push(mesh);

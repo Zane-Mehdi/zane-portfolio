@@ -11,11 +11,9 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
-  PCFShadowMap,
   PerspectiveCamera,
   Plane,
   PlaneGeometry,
-  PMREMGenerator,
   Raycaster,
   RingGeometry,
   Scene,
@@ -23,10 +21,10 @@ import {
   SphereGeometry,
   Vector2,
   Vector3,
-  WebGLRenderer,
+  type WebGLRenderer,
 } from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { COLORS, createSquad } from './kit';
+import { createRenderer, prepare, roomLight } from './renderer';
 import { ballTexture } from './textures';
 
 /** Metres, more or less. The goal line runs along x at z = 0. */
@@ -78,18 +76,21 @@ export class PenaltyScene {
   private readonly v = new Vector3();
   private readonly pointer = new Vector2();
 
-  constructor(
+  static async create(canvas: HTMLCanvasElement, still: boolean) {
+    const penalty = new PenaltyScene(canvas, still);
+    penalty.scene.environment = await roomLight(penalty.renderer);
+    penalty.scene.environmentIntensity = 0.5;
+    await prepare(penalty.renderer, penalty.scene, penalty.camera);
+    penalty.resize();
+    return penalty;
+  }
+
+  private constructor(
     private canvas: HTMLCanvasElement,
     private still: boolean,
   ) {
-    this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
-    const { renderer, scene } = this;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFShadowMap;
-    const pmrem = new PMREMGenerator(renderer);
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environmentIntensity = 0.5;
-    pmrem.dispose();
+    this.renderer = createRenderer(canvas);
+    const { scene } = this;
     scene.add(new HemisphereLight('#ffffff', '#8fc3a8', 1.4));
     const sun = new DirectionalLight('#ffffff', 2.3);
     sun.position.set(-6, 10, 9);
@@ -107,7 +108,7 @@ export class PenaltyScene {
     this.buildLines();
     this.buildGoal();
 
-    const squad = createSquad();
+    const squad = createSquad(undefined, 1);
     const plastic = new MeshStandardMaterial({ vertexColors: true, roughness: 0.38 });
     for (const [group, geometry] of [
       [this.keeper, squad.away[1]],
@@ -121,7 +122,10 @@ export class PenaltyScene {
     }
     this.striker.rotation.y = Math.PI - 0.5;
 
-    this.ball = new Mesh(new SphereGeometry(BALL, 32, 20), new MeshStandardMaterial({ map: ballTexture(), roughness: 0.35 }));
+    this.ball = new Mesh(
+      new SphereGeometry(BALL, 32, 20),
+      new MeshStandardMaterial({ map: ballTexture(), roughness: 0.35 }),
+    );
     this.ball.castShadow = true;
     this.ring = new Mesh(
       new RingGeometry(0.2, 0.25, 40),
@@ -131,7 +135,6 @@ export class PenaltyScene {
     this.ring.renderOrder = 3;
     scene.add(this.ball, this.ring);
     this.reset();
-    this.resize();
   }
 
   private buildLines() {
@@ -215,7 +218,11 @@ export class PenaltyScene {
     this.raycaster.setFromCamera(this.pointer, this.camera);
     const hit = this.raycaster.ray.intersectPlane(GOAL_LINE, this.v);
     if (!hit) return null;
-    return { x: clamp(hit.x, -HALF + 0.3, HALF - 0.3), y: clamp(hit.y, BALL, TALL - 0.28), inside: Math.abs(hit.x) < HALF + 0.4 && hit.y < TALL + 0.4 && hit.y > -0.3 };
+    return {
+      x: clamp(hit.x, -HALF + 0.3, HALF - 0.3),
+      y: clamp(hit.y, BALL, TALL - 0.28),
+      inside: Math.abs(hit.x) < HALF + 0.4 && hit.y < TALL + 0.4 && hit.y > -0.3,
+    };
   }
 
   hover(at: { clientX: number; clientY: number } | null) {
@@ -364,9 +371,20 @@ export class PenaltyScene {
     keeper.rotation.z = dive.lean - sway * 0.04;
 
     // The striker hops to the ball, then settles back.
-    const near = phase === 'ready' ? 0 : phase === 'run' ? (clock / RUN_UP) ** 2 : phase === 'flight' ? 1 : 1 - clamp((clock - 0.7) / 0.8);
+    const near =
+      phase === 'ready'
+        ? 0
+        : phase === 'run'
+          ? (clock / RUN_UP) ** 2
+          : phase === 'flight'
+            ? 1
+            : 1 - clamp((clock - 0.7) / 0.8);
     const eased = phase === 'after' ? near * near * (3 - 2 * near) : near;
-    striker.position.set(mix(STRIKER.x, -0.55, eased), phase === 'run' ? Math.sin(near * Math.PI) * 0.22 : 0, mix(STRIKER.z, SPOT + 0.55, eased));
+    striker.position.set(
+      mix(STRIKER.x, -0.55, eased),
+      phase === 'run' ? Math.sin(near * Math.PI) * 0.22 : 0,
+      mix(STRIKER.z, SPOT + 0.55, eased),
+    );
     striker.rotation.x = phase === 'run' ? -0.16 * near : 0;
     this.ball.scale.setScalar(phase === 'ready' && !this.still ? clamp(0.3 + clock * 4) : 1);
 

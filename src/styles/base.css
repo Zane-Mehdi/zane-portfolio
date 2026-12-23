@@ -23,6 +23,8 @@
 }
 
 html {
+  /* Shows when the page is pulled past either end, where both sections are green. */
+  background: var(--turf);
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }

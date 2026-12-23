@@ -4,13 +4,13 @@ import {
   Color,
   CylinderGeometry,
   Group,
-  IcosahedronGeometry,
   InstancedBufferAttribute,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshLambertMaterial,
   Quaternion,
+  SphereGeometry,
   Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -65,11 +65,9 @@ function stations(): Station[] {
 const SKIN = ['#8d5a3b', '#e0ac83', '#5b3825', '#c98f63', '#f0c6a2'];
 
 function paint(geometry: BufferGeometry, shirt: number) {
-  const g = geometry.index ? geometry.toNonIndexed() : geometry;
-  const count = g.getAttribute('position').count;
-  g.setAttribute('shirt', new BufferAttribute(new Float32Array(count).fill(shirt), 1));
-  g.deleteAttribute('uv');
-  return g;
+  const count = geometry.getAttribute('position').count;
+  geometry.setAttribute('shirt', new BufferAttribute(new Float32Array(count).fill(shirt), 1));
+  return geometry.deleteAttribute('uv');
 }
 
 /** Raked stands around the pitch, filled with fans who move on the graphics card. */
@@ -178,10 +176,13 @@ export class StandsView extends Group {
     }
 
     const arm = (side: number) =>
-      new CylinderGeometry(0.03, 0.035, 0.26, 5).translate(0, 0.13, 0).rotateZ(side * -0.35).translate(side * 0.12, 0.36, 0);
+      new CylinderGeometry(0.03, 0.035, 0.26, 4, 1, true)
+        .translate(0, 0.13, 0)
+        .rotateZ(side * -0.35)
+        .translate(side * 0.12, 0.36, 0);
     const geometry = mergeGeometries([
       paint(new CylinderGeometry(0.115, 0.14, 0.42, 7).translate(0, 0.21, 0), 1),
-      paint(new IcosahedronGeometry(0.1, 1).translate(0, 0.54, 0), 0),
+      paint(new SphereGeometry(0.1, 7, 5).translate(0, 0.54, 0), 0),
       paint(arm(-1), 2),
       paint(arm(1), 2),
     ])!;

@@ -48,10 +48,11 @@ export function Kings() {
       return beside ? 0 : section.current!.offsetHeight - text.current!.offsetTop;
     };
     import('../scene/KingsScene')
-      .then(({ KingsScene }) => {
-        if (cancelled) return;
-        instance = new KingsScene(canvas.current!, still, covered);
-        scene.current = instance;
+      .then(({ KingsScene }) => KingsScene.create(canvas.current!, still, covered))
+      .then((created) => {
+        if (cancelled) return created.dispose();
+        instance = created;
+        scene.current = created;
         observer.observe(canvas.current!);
         observer.observe(text.current!);
         setStatus('ready');

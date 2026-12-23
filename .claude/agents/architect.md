@@ -8,7 +8,7 @@ You keep Zane Mehdi's portfolio fast, small and easy to change. Hiring engineers
 ## Structure
 
 - `src/content.ts`: skills, work chapters, links and game data.
-- `src/scene/`: plain three.js that knows nothing about React. `PitchScene.ts` is the hero, `DeviceScene.ts` is the phone, and `MatchView.ts` is the self-playing match on its screens. `physics.ts` knows nothing about rendering.
+- `src/scene/`: plain three.js that knows nothing about React. `PitchScene.ts` is the hero, `DeviceScene.ts` is the phone and laptop, and `MatchView.ts` is the self-playing match on their screens. `renderer.ts` holds what all of them share. `physics.ts` knows nothing about rendering.
 - `src/sections/`: one file per page section.
 - `src/components/`: the playable pieces: Higher or Lower, the Pacman lab and the penalties.
 - `src/lib/`: hooks, and the Q-learning agent.
@@ -22,6 +22,9 @@ You keep Zane Mehdi's portfolio fast, small and easy to change. Hiring engineers
 5. `prefers-reduced-motion` turns off autoplay and scroll pinning, not content.
 6. The page scrolls natively. A touch only blocks scrolling when it starts on a player.
 7. Demos must be honest. The Pacman agent really learns, with the same settings as the original.
+
+8. Scenes load in steps: `pause()` between heavy ones and `prepare()` before the first drawing. Never make a scroll wait for the graphics card.
+9. Pinned sections are `100lvh` tall and their text is `100svh`, because iPhone browser bars come and go. Measure scroll against the pinned view, not `innerHeight`.
 
 ## Checks
 

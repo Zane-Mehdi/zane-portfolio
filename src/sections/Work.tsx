@@ -48,11 +48,6 @@ function Layer({ current, incoming, open, onPick, ref }: LayerProps) {
           </p>
         </header>
         <p className="work__note">3D illustrations, not the real products</p>
-        <div className="work__bars" aria-hidden="true">
-          {chapters.map((c, i) => (
-            <i key={c.id} data-on={i === current || undefined} />
-          ))}
-        </div>
         <ol className="chapters">
           {chapters.map((c, i) => (
             <li key={c.id} data-on={i === current || undefined}>
@@ -83,12 +78,19 @@ function Layer({ current, incoming, open, onPick, ref }: LayerProps) {
           ))}
         </ol>
       </div>
+      <div className="work__rail" aria-hidden="true">
+        {chapters.map((c, i) => (
+          <i key={c.id} data-on={i === current || undefined} />
+        ))}
+      </div>
     </div>
   );
 }
 
-export function Work() {
+/** `go` means the page has time to get the devices ready before anyone scrolls to them. */
+export function Work({ go }: { go: boolean }) {
   const section = useRef<HTMLElement>(null);
+  const view = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const base = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLDivElement>(null);
@@ -101,7 +103,7 @@ export function Work() {
   const active = useActive(section);
   const still = useReducedMotion();
   const [wanted, setWanted] = useState(false);
-  if (near && !wanted) setWanted(true);
+  if ((near || go) && !wanted) setWanted(true);
 
   /** Moves the page in step with the scene. Runs every frame, so it skips React. */
   const follow = useCallback(({ from, to, t, x, y, r }: Move) => {
@@ -137,9 +139,9 @@ export function Work() {
     let instance: DeviceScene | undefined;
     // On phones the devices fit between the introduction and the note.
     const fit = () => {
-      const view = canvas.current!.getBoundingClientRect();
+      const area = canvas.current!.getBoundingClientRect();
       const edge = (part: string) => base.current!.querySelector(part)!.getBoundingClientRect();
-      instance?.setClear(edge('.work__intro').bottom - view.top, view.bottom - edge('.work__note').top);
+      instance?.setClear(edge('.work__intro').bottom - area.top, area.bottom - edge('.work__note').top);
     };
     const observer = new ResizeObserver(() => {
       instance?.resize();
@@ -176,7 +178,7 @@ export function Work() {
   useEffect(() => {
     const el = section.current!;
     const onScroll = () => {
-      const travel = el.offsetHeight - innerHeight;
+      const travel = el.offsetHeight - view.current!.offsetHeight;
       const raw = Math.max(0, Math.min(0.9999, -el.getBoundingClientRect().top / travel)) * chapters.length;
       const now = chapter.current;
       if (raw >= now + 1 || raw < now - STICK) {
@@ -205,14 +207,21 @@ export function Work() {
   // The view is pinned, so an instant scroll goes unseen and one direct move plays.
   const jump = (i: number) => {
     const el = section.current!;
-    const travel = el.offsetHeight - innerHeight;
+    const travel = el.offsetHeight - view.current!.offsetHeight;
     scrollTo({ top: el.offsetTop + ((i + 0.3) / chapters.length) * travel, behavior: 'instant' });
   };
 
   const moving = pair.from !== pair.to;
   return (
-    <section ref={section} id="work" className="work" data-status={status} aria-labelledby="work-title">
-      <div className="work__view">
+    <section
+      ref={section}
+      id="work"
+      className="work"
+      data-status={status}
+      data-client={chapters[pair.from].id}
+      aria-labelledby="work-title"
+    >
+      <div ref={view} className="work__view">
         <Layer ref={base} current={pair.from} open={status === 'failed'} onPick={jump} />
         {moving && (
           <>
