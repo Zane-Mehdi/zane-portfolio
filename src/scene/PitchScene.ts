@@ -82,6 +82,8 @@ export class PitchScene {
   private look = new Vector2(0, 0);
   private hovered?: Figure;
   private dragging?: { figure: Figure; id: number; x: number; z: number };
+  /** Where a finger landed on a player, and whether it turned out to be a pull. */
+  private touch?: { x: number; y: number; pulling?: boolean };
   private frame = 0;
   private last = 0;
   private bank = 0;
@@ -115,7 +117,8 @@ export class PitchScene {
     canvas.addEventListener('pointerleave', this.onLeave);
     window.addEventListener('pointerup', this.onUp);
     window.addEventListener('pointercancel', this.onCancel);
-    canvas.addEventListener('touchstart', this.onTouchStart, { passive: false });
+    canvas.addEventListener('touchstart', this.onTouchStart, { passive: true });
+    canvas.addEventListener('touchmove', this.onTouchMove, { passive: false });
   }
 
   static async create(canvas: HTMLCanvasElement, opts: PitchOptions) {
@@ -357,6 +360,7 @@ export class PitchScene {
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('pointercancel', this.onCancel);
     canvas.removeEventListener('touchstart', this.onTouchStart);
+    canvas.removeEventListener('touchmove', this.onTouchMove);
     this.scene.traverse((o) => {
       if (o instanceof Mesh || o instanceof LineSegments) {
         o.geometry.dispose();
@@ -400,7 +404,26 @@ export class PitchScene {
   }
 
   private onTouchStart = (e: TouchEvent) => {
-    if (e.touches.length === 1 && this.pick(e.touches[0], 0.75)) e.preventDefault();
+    const { clientX, clientY } = e.touches[0];
+    this.touch = e.touches.length === 1 && this.pick(e.touches[0], 0.75) ? { x: clientX, y: clientY } : undefined;
+  };
+
+  /** A swipe up scrolls the page, even from a player. Any other pull on a player is a flick. */
+  private onTouchMove = (e: TouchEvent) => {
+    const t = this.touch;
+    if (!t) return;
+    if (!t.pulling) {
+      const across = Math.abs(e.touches[0].clientX - t.x);
+      const up = t.y - e.touches[0].clientY;
+      if (!across && !up) return;
+      if (up > across) {
+        // The browser takes the touch from here, and cancels the drag as it does.
+        this.touch = undefined;
+        return;
+      }
+      t.pulling = true;
+    }
+    e.preventDefault();
   };
 
   private onMove = (e: PointerEvent) => {

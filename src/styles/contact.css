@@ -42,6 +42,9 @@
 }
 
 .contact__email a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.25em;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from '../lib/hooks';
+import { Arrow } from './Arrow';
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
@@ -56,16 +57,7 @@ export function BackToTop() {
         style={raise ? { bottom: raise } : undefined}
         onClick={() => void go()}
       >
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-          <path
-            d="M12 20V5M5 11.5 12 4.5l7 7"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <Arrow size={22} />
       </button>
       <div ref={curtain} className="curtain" aria-hidden="true" />
     </>

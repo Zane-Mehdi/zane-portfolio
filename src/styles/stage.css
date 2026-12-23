@@ -21,6 +21,9 @@
 }
 
 .stage canvas {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
   position: absolute;
   inset: 0;
   width: 100%;
@@ -210,7 +213,7 @@
   transition: opacity 0.6s;
 }
 
-.hero__hint[data-done] {
+.hero[data-played] .hero__hint {
   opacity: 0;
 }
 
@@ -220,6 +223,59 @@
 
 .hero__intro .button {
   font-size: 1rem;
+}
+
+/* Says the page carries on. Quiet at first, then bright once someone has played for a bit. */
+
+.cue {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(1.4rem, 3.4vh, 2.4rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 0.95rem 0 1.1rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: rgb(7 45 28 / 0.55);
+  color: var(--chalk);
+  font-weight: 650;
+  white-space: nowrap;
+  translate: -50% 0;
+  /* Fades out with the hero before it goes quiet again. */
+  transition:
+    background-color 0.3s 0.35s,
+    color 0.3s 0.35s;
+}
+
+.cue:hover {
+  background: rgb(7 45 28 / 0.8);
+  transition-delay: 0s;
+}
+
+.cue[data-bright] {
+  background: var(--chalk);
+  color: var(--blue);
+  transition-delay: 0s;
+}
+
+.cue span {
+  display: grid;
+}
+
+.cue[data-bright] span {
+  animation: dip 0.5s 0.15s ease-in-out;
+}
+
+.cue:hover span {
+  translate: 0 2px;
+}
+
+@keyframes dip {
+  50% {
+    transform: translateY(6px);
+  }
 }
 
 /* Line-up */
@@ -323,17 +379,40 @@
 
   .hero__game {
     left: var(--gutter);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    right: auto;
+    justify-items: start;
   }
 
   .hero__hint {
     font-size: 0.95rem;
     line-height: 1.25;
-    text-align: right;
-    max-width: 21ch;
+  }
+
+  .cue {
+    left: auto;
+    right: var(--gutter);
+    translate: none;
+  }
+}
+
+/* No room for both the hint and the score, so the score takes over after the first flick. */
+@media (max-aspect-ratio: 95/100), (max-height: 480px) {
+  .hero__game {
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .hero__game > * {
+    grid-area: 1 / 1;
+    transition: opacity 0.4s;
+  }
+
+  .hero__hint {
+    max-width: 16ch;
+  }
+
+  .hero:not([data-played]) .score {
+    opacity: 0;
   }
 }
 
@@ -374,6 +453,15 @@
 
   .hero__hint {
     font-size: 0.85rem;
+    text-align: right;
+  }
+
+  .cue {
+    left: auto;
+    right: calc(var(--gutter) + 9rem);
+    bottom: 0.7rem;
+    font-size: 0.9rem;
+    translate: none;
   }
 
   .lineup__copy {

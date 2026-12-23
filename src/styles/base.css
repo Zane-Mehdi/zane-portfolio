@@ -125,7 +125,7 @@ button {
 
 .link {
   display: inline-block;
-  padding-block: 0.3rem;
+  padding-block: 0.6rem;
   font-weight: 600;
   text-decoration-line: underline;
   text-decoration-color: currentColor;

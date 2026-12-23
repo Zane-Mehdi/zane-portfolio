@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { ScrollCue } from '../components/ScrollCue';
 import { Segmented } from '../components/Segmented';
 import { lineups, links, yearsOfExperience } from '../content';
 import { setAnimate, useActive, useReducedMotion, useSystemReducedMotion } from '../lib/hooks';
+import { glideTo } from '../lib/scroll';
 import type { PitchScene } from '../scene/PitchScene';
 
 type Status = 'loading' | 'ready' | 'failed';
@@ -20,12 +22,18 @@ export function Stage({ open, onSettled }: StageProps) {
   const hero = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLOListElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
   const scene = useRef<PitchScene>(null);
+  const played = useRef(false);
+  const arriving = useRef(false);
+  const stopGlide = useRef<() => void>(undefined);
   const [status, setStatus] = useState<Status>('loading');
   const [phase, setPhase] = useState<Phase>('match');
   const [lineup, setLineup] = useState(0);
   const [score, setScore] = useState({ home: 0, away: 0 });
-  const [flicked, setFlicked] = useState(false);
+  const [flicks, setFlicks] = useState(0);
+  const [goals, setGoals] = useState(0);
+  const [scrolledOn, setScrolledOn] = useState(false);
   const reducedMotion = useReducedMotion();
   const systemStill = useSystemReducedMotion();
   const active = useActive(section);
@@ -43,8 +51,15 @@ export function Stage({ open, onSettled }: StageProps) {
           reducedMotion,
           labels: [...labels.current!.children] as HTMLElement[],
           visibleHeight: () => hero.current!.clientHeight,
-          onScore: setScore,
-          onFlick: () => setFlicked(true),
+          onScore: (next) => {
+            setScore(next);
+            // The match also plays itself, so only count goals once someone has joined in.
+            if (played.current) setGoals((n) => n + 1);
+          },
+          onFlick: () => {
+            played.current = true;
+            setFlicks((n) => n + 1);
+          },
         }),
       )
       .then((created) => {
@@ -77,6 +92,7 @@ export function Stage({ open, onSettled }: StageProps) {
       if (reducedMotion) p = p < 0.5 ? 0 : 1;
       scene.current?.setProgress(p);
       setPhase(p < 0.12 ? 'match' : p < 0.86 ? 'moving' : 'lineup');
+      if (p >= 0.12) setScrolledOn(true);
     };
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
@@ -106,6 +122,30 @@ export function Stage({ open, onSettled }: StageProps) {
     if (open) scene.current?.welcome();
   }, [open]);
 
+  useEffect(() => () => stopGlide.current?.(), []);
+
+  // Whoever pressed the button carries on from the heading it took them to.
+  useEffect(() => {
+    if (phase !== 'lineup' || !arriving.current) return;
+    arriving.current = false;
+    heading.current?.focus({ preventScroll: true });
+  }, [phase]);
+
+  const scrollOn = () => {
+    if (status === 'failed') {
+      heading.current?.scrollIntoView();
+      heading.current?.focus({ preventScroll: true });
+      return;
+    }
+    const el = section.current!;
+    // Just past the point where the line-up is in place.
+    const top = el.offsetTop + 0.66 * (el.offsetHeight - view.current!.offsetHeight);
+    arriving.current = true;
+    stopGlide.current?.();
+    if (reducedMotion) scrollTo({ top, behavior: 'instant' });
+    else stopGlide.current = glideTo(top, 1100, () => (arriving.current = false));
+  };
+
   return (
     <section ref={section} className="stage" data-status={status} data-phase={phase} aria-label="Introduction">
       <div ref={view} className="stage__view">
@@ -125,7 +165,12 @@ export function Stage({ open, onSettled }: StageProps) {
           </nav>
         </header>
 
-        <div ref={hero} className="hero" inert={phase !== 'match'}>
+        <div
+          ref={hero}
+          className="hero"
+          data-played={flicks > 0 || undefined}
+          inert={status !== 'failed' && phase !== 'match'}
+        >
           <h1>
             <span>Zane</span> <span>Mehdi</span>
           </h1>
@@ -145,15 +190,16 @@ export function Stage({ open, onSettled }: StageProps) {
               <b key={`a${score.away}`}>{score.away}</b>
               <i className="score__away" />
             </p>
-            <p className="hero__hint" data-done={flicked || undefined}>
-              Pull back a blue player and let go
-            </p>
+            <p className="hero__hint">Pull back a blue player and let go</p>
           </div>
+          <ScrollCue open={open} flicks={flicks} goals={goals} done={scrolledOn} onPress={scrollOn} />
         </div>
 
         <div className="lineup" inert={status === 'ready' && phase !== 'lineup'}>
           <div className="lineup__copy">
-            <h2>What I work with</h2>
+            <h2 ref={heading} tabIndex={-1}>
+              What I work with
+            </h2>
             <p className="lineup__note">
               {current.note} I also help teach agentic coding, and find better ways to build it into how my team works.
             </p>

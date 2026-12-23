@@ -13,6 +13,7 @@ You own how Zane Mehdi's portfolio looks, moves and reads.
 - **Type:** Archivo only. Its width axis does the work: 125% for headings, 100% for reading, 78% for labels on the pitch. No second family.
 - **Layout:** left-aligned. Sections differ in structure because their content differs.
 - **Hero:** the pitch sits in a stadium with a crowd on three sides. The side with the text stays open. Fans celebrate goals, and the stands fold away on scroll.
+- **Scroll cue:** one "Scroll down" button under the pitch. It starts dark and quiet, and turns chalk after three flicks, a goal or 12 idle seconds. It never interrupts a flick, and stays quiet once someone has scrolled on. On phones the score replaces the flick hint after the first flick, and a swipe up always scrolls, even from a player.
 - **Loading:** a dark stadium with four floodlights, one for each thing that loads. The last holds back, then lights the real pitch and the whole crowd cheers. One idea, no counters or progress bars.
 - **Between clients:** one flick. A yellow ball leaves the old world and lands on the next screen, and the new client's colour spreads from that spot. Scroll starts it and a 1.2 second clock plays it, so it never stops half way.
 - **King's:** graduates seen from above, whose caps spell 1st. The camera drops and they throw them. Its one big moment, so keep the rest of that section still.
