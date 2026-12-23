@@ -1,0 +1,197 @@
+.contact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: end;
+  gap: 3rem clamp(2rem, 5vw, 5rem);
+  padding: clamp(4rem, 8vw, 7.5rem) var(--gutter) clamp(2rem, 4vw, 3.5rem);
+  background: var(--turf);
+  color: var(--chalk);
+}
+
+.contact :focus-visible {
+  outline-color: var(--chalk);
+}
+
+.contact__text {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 1.5rem;
+}
+
+.contact h2 {
+  font-size: clamp(2.8rem, 6.6vw, 6.6rem);
+  letter-spacing: -0.04em;
+  line-height: 0.94;
+}
+
+.contact__lead {
+  max-width: 30ch;
+  font-size: clamp(1.2rem, 1.7vw, 1.55rem);
+  font-weight: 550;
+  line-height: 1.35;
+}
+
+.contact__email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem 1.1rem;
+  font-size: clamp(1.15rem, 1.6vw, 1.5rem);
+  font-weight: 650;
+}
+
+.contact__email a {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+
+.contact__email .button {
+  min-width: 5.6rem;
+  font-size: 1rem;
+}
+
+.contact__about {
+  max-width: 46ch;
+}
+
+.contact__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.5rem;
+}
+
+.contact__links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3rem;
+  font-weight: 650;
+  text-decoration: none;
+  text-underline-offset: 0.3em;
+}
+
+.contact__links span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+  transition: translate 0.25s var(--out);
+}
+
+.contact__links svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: currentColor;
+}
+
+.contact__links a:hover span {
+  translate: 0 -4px;
+}
+
+.contact__links a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+
+.contact__links [data-icon='linkedin'] {
+  color: #0a66c2;
+}
+
+.contact__links [data-icon='cv'] {
+  color: var(--blue);
+}
+
+@media (max-width: 430px) {
+  .contact__links {
+    justify-content: space-between;
+    width: 100%;
+    gap: 0;
+  }
+
+  .contact__links a {
+    gap: 0.5rem;
+    font-stretch: var(--narrow);
+  }
+}
+
+/* The scene runs to the edge of the page and shares its green. */
+.penalties {
+  margin-right: calc(var(--gutter) * -1);
+}
+
+.penalties__goal {
+  position: relative;
+  aspect-ratio: 1.2;
+}
+
+.penalties__goal canvas {
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  opacity: 0;
+  transition: opacity 0.6s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent);
+}
+
+.penalties[data-status='ready'] canvas {
+  opacity: 1;
+}
+
+.penalties__call {
+  position: absolute;
+  inset: 0 0 auto;
+  text-align: center;
+  pointer-events: none;
+}
+
+.penalties__call span {
+  display: inline-block;
+  font-size: clamp(3rem, 6.4vw, 6.4rem);
+  font-stretch: var(--wide);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  animation: call 0.5s var(--out);
+}
+
+@keyframes call {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+.penalties__bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.7rem 1.5rem;
+  /* Leaves the corner free for the back-to-top button. */
+  padding: 0.5rem calc(var(--gutter) + 4rem) 0 var(--gutter);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.penalties__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+@media (max-width: 899px) {
+  .contact {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .penalties {
+    margin-left: calc(var(--gutter) * -1);
+  }
+}

@@ -1,0 +1,655 @@
+.projects {
+  /* Pictures slide in from past the edge, which must not widen the page. */
+  overflow-x: clip;
+  display: grid;
+  gap: clamp(4.5rem, 9vw, 8rem);
+  padding: clamp(5rem, 10vw, 9rem) var(--gutter);
+  background: var(--paper);
+}
+
+.projects__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.75rem 2rem;
+  margin-bottom: clamp(-3rem, -4vw, -1.5rem);
+}
+
+.projects__head h2 {
+  /* Leaves room for the CV beside it at 1024. */
+  font-size: clamp(2.5rem, 6.8vw, 7rem);
+}
+
+.cv {
+  position: relative;
+  display: block;
+  width: 12.5rem;
+  height: 9.75rem;
+  color: #fff;
+  text-decoration: none;
+}
+
+.cv:focus-visible {
+  outline-offset: 6px;
+  border-radius: 0.9rem;
+}
+
+.cv__sheet {
+  position: absolute;
+  inset: 0 1.5rem 1rem;
+  padding: 0.85rem 0.9rem;
+  border-radius: 0.3rem;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 0.6rem 1.4rem rgb(12 31 23 / 0.14);
+  color: var(--ink);
+  transform: rotate(-3.5deg);
+  transition: transform 0.35s var(--out);
+}
+
+.cv__sheet b {
+  display: block;
+  font-size: 0.82rem;
+  font-stretch: var(--wide);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+/* A heading rule and three lines of text. */
+.cv__sheet i {
+  display: block;
+  height: 3.4rem;
+  margin-top: 0.5rem;
+  background:
+    linear-gradient(var(--blue), var(--blue)) 0 0 / 38% 4px,
+    linear-gradient(var(--line), var(--line)) 0 13px / 100% 3px,
+    linear-gradient(var(--line), var(--line)) 0 22px / 92% 3px,
+    linear-gradient(var(--line), var(--line)) 0 31px / 97% 3px;
+  background-repeat: no-repeat;
+}
+
+.cv__pocket {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 4.5rem;
+  padding: 0 1.1rem;
+  border-radius: 0.9rem;
+  background: var(--blue);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.cv__pocket small {
+  display: block;
+  font-size: 0.875rem;
+  font-stretch: var(--narrow);
+  font-weight: 550;
+}
+
+.cv__pocket svg {
+  width: 1.4rem;
+  transition: translate 0.35s var(--out);
+}
+
+.cv:hover .cv__sheet,
+.cv:focus-visible .cv__sheet {
+  transform: translateY(-1rem) rotate(1.5deg);
+}
+
+.cv:hover .cv__pocket svg {
+  translate: 2px -2px;
+}
+
+.project__text {
+  display: grid;
+  justify-items: start;
+  gap: 0.9rem;
+}
+
+.project__text h3 {
+  font-size: clamp(1.8rem, 3.6vw, 3.4rem);
+  line-height: 1;
+}
+
+.project__text p {
+  max-width: 42ch;
+  font-size: 1.125rem;
+}
+
+.project__text--row {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  margin-bottom: 1.6rem;
+}
+
+.project__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.6rem;
+}
+
+/* Higher or Lower */
+
+.hl {
+  --disc: clamp(5.5rem, 11vw, 9.5rem);
+  --cloth: clamp(5.25rem, 10.5vw, 9rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  /* A dark frame, so two reds never touch and a white shirt still has an edge on the white page. */
+  gap: 0.5rem;
+  padding: 0.5rem;
+  /* Not hidden, which focus could still scroll sideways. */
+  overflow: clip;
+  border-radius: 1.25rem;
+  background: var(--ink);
+}
+
+.hl__side,
+.hl__ghost {
+  --cloth-main: var(--main);
+  grid-row: 1;
+  position: relative;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  min-width: 0;
+  padding: calc(var(--cloth) - var(--disc) * 0.62) 0.75rem 4.6rem;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  background: var(--main);
+  color: var(--text);
+  text-align: center;
+}
+
+.hl__side > * {
+  position: relative;
+}
+
+/* The shirt. The crest sits on its hem, and all text stays on the plain colour below. */
+.hl__side::before,
+.hl__ghost::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--cloth);
+  border-bottom: 5px solid var(--second);
+  background: var(--cloth-main);
+}
+
+.hl [data-shirt='stripes']::before {
+  background: repeating-linear-gradient(90deg, var(--main) 0 1.75rem, var(--second) 1.75rem 3.5rem) 50% 0;
+}
+
+.hl [data-shirt='sleeves']::before {
+  background: linear-gradient(90deg, var(--second) 17%, var(--main) 17% 83%, var(--second) 83%);
+}
+
+.hl [data-shirt='white']::before {
+  background: #fff;
+}
+
+.hl__disc {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: var(--disc);
+  height: var(--disc);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 5px var(--second),
+    0 0 0 9px var(--main);
+}
+
+.hl__disc img {
+  width: calc(var(--crest, 0.7) * 100%);
+  height: calc(var(--crest, 0.7) * 100%);
+  object-fit: contain;
+}
+
+.hl strong {
+  display: grid;
+  align-items: center;
+  min-height: 2.2em;
+  margin-top: 0.75rem;
+  font-size: clamp(1.15rem, 2.5vw, 2.2rem);
+  font-stretch: var(--wide);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.hl__slot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 0.6rem;
+  height: clamp(8rem, 11.5vw, 10rem);
+}
+
+.hl b {
+  align-self: center;
+  font-size: clamp(4.5rem, 12vw, 10.5rem);
+  font-stretch: var(--wide);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 0.92;
+}
+
+.hl__note {
+  display: grid;
+  align-content: start;
+  min-height: 3.5rem;
+  line-height: 1.35;
+}
+
+.hl button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 8.75rem;
+  min-height: 3.5rem;
+  padding: 0 1.2rem;
+  border: 0;
+  border-radius: 0.8rem;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  transition: translate 0.2s var(--out);
+}
+
+.hl__note button {
+  flex-wrap: wrap;
+  gap: 0 0.3em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.hl button svg {
+  width: 1.1rem;
+}
+
+.hl button:hover {
+  translate: 0 -3px;
+}
+
+.hl button:active {
+  translate: 0 1px;
+}
+
+.hl button:focus-visible {
+  outline-color: var(--text);
+}
+
+.hl__streak {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 1.35rem;
+  padding: 0.35rem 1rem;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 0 0 0.25rem var(--ink);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+/* Right: the counter jumps. Wrong: it is knocked over, like a flicked player. */
+.hl[data-result='right'] .hl__side--hidden .hl__disc {
+  animation: hl-jump 0.7s 0.55s both;
+}
+
+.hl[data-result='wrong'] .hl__side--hidden .hl__disc {
+  animation: hl-topple 0.6s 0.55s both;
+}
+
+.hl[data-result='right'] .hl__streak {
+  animation: hl-bump 0.35s 0.75s var(--out);
+}
+
+@keyframes hl-jump {
+  0%,
+  100% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+  }
+  40% {
+    transform: translateY(-26%) rotate(9deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  75% {
+    transform: scale(1.07, 0.92);
+    animation-timing-function: var(--out);
+  }
+}
+
+@keyframes hl-topple {
+  0% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  55% {
+    transform: translate(16%, 6%) rotate(34deg);
+    animation-timing-function: var(--out);
+  }
+  75% {
+    transform: translate(14%, 6%) rotate(24deg);
+  }
+  100% {
+    transform: translate(15%, 6%) rotate(28deg);
+  }
+}
+
+@keyframes hl-bump {
+  40% {
+    scale: 1.14;
+  }
+}
+
+/* Next round after a right answer: the right club slides over and becomes the one to beat.
+   The new club follows it in. The old one stays put as .hl__ghost and is covered. */
+.hl__side {
+  z-index: 1;
+}
+
+.hl__ghost {
+  grid-column: 1;
+  z-index: 0;
+}
+
+.hl__side:not(.hl__side--hidden) {
+  grid-column: 1;
+}
+
+.hl__side--hidden {
+  grid-column: 2;
+}
+
+.hl[data-deal] .hl__side {
+  animation: hl-slide 0.6s var(--out) both;
+}
+
+.hl[data-deal='both'] .hl__side--hidden {
+  animation-delay: 0.08s;
+}
+
+@keyframes hl-slide {
+  from {
+    transform: translateX(calc(100% + 0.5rem));
+  }
+}
+
+@media (max-width: 560px) {
+  .hl button {
+    min-width: 7.6rem;
+    padding-inline: 0.6rem;
+  }
+
+  .hl__slot {
+    height: 9rem;
+  }
+
+  .hl [data-shirt='stripes']::before {
+    background-image: repeating-linear-gradient(90deg, var(--main) 0 1.1rem, var(--second) 1.1rem 2.2rem);
+  }
+}
+
+/* TourBi */
+
+.tourbi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+  align-items: center;
+  gap: 2rem clamp(1.5rem, 4vw, 4rem);
+  padding: clamp(1.75rem, 5vw, 4.5rem);
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #dbe5ff;
+}
+
+.tourbi__phones {
+  position: relative;
+  height: clamp(26rem, 40vw, 36rem);
+}
+
+.tourbi__phones img {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: auto;
+  height: 116%;
+  transform: translateX(-50%);
+  border: clamp(6px, 0.65vw, 9px) solid #14181f;
+  border-radius: clamp(1.4rem, 2.4vw, 2.2rem);
+  box-shadow: 0 1.8rem 3rem -1.2rem rgb(10 25 70 / 0.4);
+}
+
+.tourbi__phones img:nth-child(1) {
+  transform: translate(-116%, 9%) rotate(-9deg);
+}
+
+.tourbi__phones img:nth-child(2) {
+  z-index: 1;
+}
+
+.tourbi__phones img:nth-child(3) {
+  transform: translate(16%, 9%) rotate(9deg);
+}
+
+/* Game Logger */
+
+.logger {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 2rem clamp(1.5rem, 5vw, 5rem);
+}
+
+.logger__shots {
+  position: relative;
+  aspect-ratio: 1.28;
+  perspective: 1400px;
+}
+
+.logger__shots img {
+  position: absolute;
+  width: 80%;
+  height: auto;
+  border-radius: 0.9rem;
+  box-shadow: 0 2rem 3.4rem -1.4rem rgb(10 20 45 / 0.55);
+}
+
+.logger__shots img:first-child {
+  top: 0;
+  right: 0;
+}
+
+.logger__shots img:last-child {
+  bottom: 0;
+  left: 0;
+}
+
+/* Pacman */
+
+.pacman {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  align-items: center;
+  gap: 2rem clamp(1.5rem, 4vw, 4rem);
+  padding: clamp(1.75rem, 5vw, 4.5rem);
+  border-radius: 1.25rem;
+  background: #0b1020;
+  color: #fff;
+}
+
+.pacman :focus-visible {
+  outline-color: var(--yellow);
+}
+
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+}
+
+.lab canvas {
+  width: 100%;
+  height: auto;
+}
+
+.lab__side {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.lab__score {
+  font-size: 1.25rem;
+  font-weight: 650;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab__form {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+}
+
+.lab__form i {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #262f49;
+}
+
+.lab__form [data-r='w'] {
+  background: var(--yellow);
+}
+
+.lab__form [data-r='l'] {
+  background: #6b4038;
+}
+
+.lab__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.pacman .button:not(.button--quiet) {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.tourbi .project__text p {
+  max-width: 34ch;
+}
+
+/* Screens spread out as the panel scrolls into view. */
+@supports (animation-timeline: view()) {
+  .tourbi__phones img:not(:nth-child(2)) {
+    animation: spread linear backwards;
+    animation-timeline: view();
+    animation-range: entry 20% cover 48%;
+  }
+
+  .logger__shots img {
+    animation: settle linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% cover 45%;
+  }
+
+  .logger__shots img:last-child {
+    animation-name: settle-front;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html:not([data-animate]) :is(.tourbi__phones, .logger__shots) img {
+      animation: none;
+    }
+  }
+}
+
+@keyframes spread {
+  from {
+    transform: translate(-50%, 4%) rotate(0);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: translate(14%, 6%) rotateX(24deg) rotateY(-22deg);
+  }
+}
+
+@keyframes settle-front {
+  from {
+    transform: translate(-6%, 22%) rotateX(24deg) rotateY(-22deg) scale(1.06);
+  }
+}
+
+@media (max-width: 1599px) {
+  .tourbi__phones img:nth-child(1) {
+    transform: translate(-96%, 9%) rotate(-9deg);
+  }
+
+  .tourbi__phones img:nth-child(3) {
+    transform: translate(-4%, 9%) rotate(9deg);
+  }
+}
+
+@media (max-width: 1099px) {
+  .tourbi {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tourbi__phones {
+    height: clamp(20rem, 80vw, 36rem);
+  }
+}
+
+@media (max-width: 899px) {
+  .project__text--row,
+  .tourbi,
+  .logger,
+  .pacman {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .logger .project__text {
+    order: -1;
+  }
+
+  .tourbi__phones {
+    height: clamp(20rem, 96vw, 40rem);
+  }
+}
+
+@media (max-width: 560px) {
+  .lab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lab__form {
+    grid-template-columns: repeat(20, 1fr);
+  }
+
+  .hl button {
+    min-width: 7.2rem;
+  }
+}

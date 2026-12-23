@@ -1,0 +1,488 @@
+.work {
+  position: relative;
+  height: 520vh;
+  height: 520svh;
+}
+
+/* Each client's own colours. */
+[data-client='spurs'] {
+  --client: #f4f6fa;
+  --name: #132257;
+  --quiet: #7682a8;
+  --ring: #132257;
+}
+
+[data-client='premier-league'] {
+  --client: #37003c;
+  --name: #fff;
+  --quiet: #a77cad;
+  --ring: #00ff85;
+}
+
+[data-client='formula-e'] {
+  --client: #1414f5;
+  --name: #fff;
+  --quiet: #a9aeff;
+  --ring: #00c8ff;
+}
+
+[data-client='the-hundred'] {
+  --client: #32c84b;
+  --name: #0e0e0e;
+  --quiet: #0a5a22;
+  --ring: #ff0082;
+}
+
+[data-client='barcelona'] {
+  --client: #a50044;
+  --name: #fff;
+  --quiet: #efa6c0;
+  --ring: #fdc52c;
+}
+
+.work__view {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+
+/* Everything on the page that belongs to one client. While moving there are two:
+   the next one sits on top, cut to the circle the ball leaves where it lands. */
+.work__layer {
+  position: absolute;
+  inset: 0;
+  background: var(--client);
+  color: var(--name);
+  isolation: isolate;
+}
+
+.work__edge {
+  position: absolute;
+  inset: 0;
+  background: var(--ring);
+}
+
+.work__layer[data-incoming] {
+  clip-path: circle(0);
+}
+
+.work canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+
+.work[data-status='ready'] canvas {
+  opacity: 1;
+}
+
+.work :focus-visible {
+  outline-color: var(--name);
+}
+
+.work__copy {
+  position: absolute;
+  inset: 0 auto 0 var(--gutter);
+  --disc: 3.5rem;
+  --beside: 1.1rem;
+  width: min(40vw, 46rem);
+  display: grid;
+  align-content: center;
+  gap: clamp(1.8rem, 5vh, 3.2rem);
+  pointer-events: none;
+}
+
+.work__bars {
+  display: none;
+}
+
+.work__intro {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.work__intro h2 {
+  --logo: 6.25rem;
+  display: flex;
+  align-items: end;
+  gap: 0.55em;
+  font-size: clamp(1.25rem, 1.75vw, 1.7rem);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+/* Text lines up with the middle of the words in the logo, not with the eye above them. */
+.work__intro h2 > span {
+  padding-bottom: calc(var(--logo) * 0.21 - 0.575em);
+}
+
+.work__intro h2 .work__employer {
+  flex: none;
+  display: block;
+  width: var(--logo);
+  aspect-ratio: 547 / 407;
+  margin: 0;
+  padding: 0;
+  /* One colour, so it takes the client's text colour in both stacked copies. */
+  background: currentColor;
+  mask: url('../assets/logos/beyond-sports.webp') center / contain no-repeat;
+  forced-color-adjust: none;
+}
+
+.work__intro h2 .work__formerly {
+  display: block;
+  margin: 0;
+  font-size: 0.9375rem;
+  font-stretch: var(--narrow);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.work__formerly span {
+  display: block;
+}
+
+.work__intro p {
+  max-width: min(44ch, 35vw);
+  text-wrap: balance;
+  font-size: clamp(1rem, 1.2vw, 1.15rem);
+  line-height: 1.4;
+}
+
+/* Under the device, away from the copy it would otherwise crowd. */
+.work__note {
+  position: absolute;
+  left: 45vw;
+  bottom: 1.5rem;
+  font-size: 0.875rem;
+  font-stretch: var(--narrow);
+  font-weight: 550;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.chapters h3 {
+  font-size: clamp(1.6rem, 2.75vw, 3.1rem);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.chapters button {
+  display: flex;
+  align-items: center;
+  gap: var(--beside);
+  padding: 0.45rem 0;
+  border: 0;
+  background: none;
+  color: var(--quiet);
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  pointer-events: auto;
+}
+
+.chapters button:hover,
+.chapters [data-on] button {
+  color: var(--name);
+}
+
+/* How far each row's logo has popped, and its sentence has arrived. */
+.chapters li {
+  --pop: 0;
+  --say: 0;
+}
+
+.chapters li[data-on] {
+  --pop: 1;
+  --say: 1;
+}
+
+/* A white base for each logo, like the one under a flick-football player. */
+.chapters__disc {
+  flex: none;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: var(--disc);
+  height: var(--disc);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 calc(1px + var(--pop) * 2px) var(--quiet);
+  opacity: calc(0.6 + var(--pop) * 0.4);
+  scale: calc(1 + var(--pop) * 0.15);
+}
+
+.chapters button:hover .chapters__disc {
+  opacity: 1;
+}
+
+.chapters [data-on] .chapters__disc {
+  box-shadow: 0 0 0 calc(1px + var(--pop) * 2px) var(--ring);
+}
+
+.chapters__disc img {
+  width: 70%;
+  height: 70%;
+  object-fit: contain;
+}
+
+.chapters__disc img[data-logo='spurs'] {
+  height: 78%;
+}
+
+.chapters__disc img[data-logo='formula-e'] {
+  width: 74%;
+}
+
+.chapters__disc img[data-logo='the-hundred'] {
+  width: 86%;
+}
+
+.chapters__body {
+  display: grid;
+  grid-template-rows: 0fr;
+}
+
+.chapters__clip {
+  min-height: 0;
+  overflow: hidden;
+  margin-left: calc(var(--disc) + var(--beside));
+  opacity: var(--say);
+  transform: translateY(calc((1 - var(--say)) * 0.9rem));
+}
+
+.chapters__clip::after {
+  content: '';
+  display: block;
+  height: 0.5rem;
+}
+
+.chapters__clip p {
+  max-width: min(36ch, 27vw);
+  font-size: clamp(1.1rem, 1.35vw, 1.3rem);
+  line-height: 1.4;
+}
+
+.chapters [data-on] .chapters__body {
+  grid-template-rows: 1fr;
+}
+
+.chapters__body b {
+  font-stretch: var(--narrow);
+  font-weight: 750;
+}
+
+.chapters__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.1rem;
+  font-stretch: var(--narrow);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.chapters__links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--name);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em;
+  pointer-events: auto;
+}
+
+.chapters__links a:hover {
+  text-underline-offset: 0.15em;
+}
+
+.chapters__links a:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (max-width: 899px) {
+  .work {
+    height: 440vh;
+    height: 440svh;
+  }
+
+  .work__bars {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .work__bars i {
+    flex: 1;
+    max-width: 4rem;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--name) 30%, transparent);
+  }
+
+  .work__bars [data-on] {
+    background: var(--name);
+  }
+
+  .work__copy {
+    inset: 0 var(--gutter);
+    width: auto;
+    padding: 0.9rem 0 clamp(1rem, 3svh, 3rem);
+    grid-template-rows: auto 1fr auto auto;
+    align-content: stretch;
+    gap: 0.5rem;
+  }
+
+  /* The device sits between this and the client. */
+  .work__intro {
+    gap: 0.3rem;
+  }
+
+  .work__intro h2 {
+    --logo: 4.25rem;
+    gap: 0.7rem;
+    font-size: 1.05rem;
+  }
+
+  .work__intro p {
+    max-width: 62ch;
+    font-size: 0.9rem;
+    font-stretch: var(--narrow);
+    font-weight: 500;
+    line-height: 1.35;
+    text-wrap: pretty;
+  }
+
+  .work__note {
+    position: static;
+    align-self: end;
+    font-size: 0.8rem;
+  }
+
+  .chapters {
+    display: grid;
+  }
+
+  /* One chapter at a time, all in the same spot. */
+  .chapters li {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .chapters li[data-on] {
+    visibility: visible;
+  }
+
+  .chapters__body {
+    grid-template-rows: 1fr !important;
+  }
+
+  .chapters__clip p {
+    max-width: 36ch;
+  }
+
+  .chapters h3 {
+    display: grid;
+    align-items: center;
+    min-height: 2.3em;
+    font-size: clamp(1.8rem, 8.2vw, 3.6rem);
+  }
+}
+
+/* A phone on its side has room for the text beside the device. */
+@media (max-width: 899px) and (min-aspect-ratio: 1/1) {
+  .work__copy {
+    inset: 0 auto 0 var(--gutter);
+    width: 38vw;
+    padding: 0;
+    grid-template-rows: none;
+    align-content: center;
+  }
+
+  .work__note {
+    position: absolute;
+    bottom: 0.6rem;
+  }
+}
+
+/* Keeps the heading, logo and old name on one line. */
+@media (max-width: 380px), (max-height: 480px) {
+  .work__intro h2 {
+    --logo: 3.75rem;
+    gap: 0.5rem;
+    font-size: 1rem;
+  }
+
+  .work__intro h2 .work__formerly {
+    font-size: 0.8125rem;
+  }
+
+  .chapters__links {
+    column-gap: 0.75rem;
+  }
+}
+
+@media (max-height: 480px) {
+  .work__copy {
+    gap: 0.6rem;
+  }
+
+  .work__copy {
+    --disc: 2.4rem;
+  }
+
+  .chapters h3 {
+    font-size: 1.25rem;
+  }
+
+  .chapters button {
+    padding: 0.2rem 0;
+  }
+
+  .chapters__clip p {
+    font-size: 0.95rem;
+  }
+}
+
+.work[data-status='failed'] {
+  height: auto;
+}
+
+.work[data-status='failed'] .work__view {
+  position: static;
+  height: auto;
+}
+
+.work[data-status='failed'] .work__layer {
+  position: static;
+}
+
+.work[data-status='failed'] :is(canvas, .work__note) {
+  display: none;
+}
+
+.work[data-status='failed'] .work__copy {
+  position: static;
+  width: auto;
+  padding: 6rem var(--gutter);
+}
+
+.work[data-status='failed'] .chapters button {
+  color: var(--name);
+}
+
+.work[data-status='failed'] .chapters li {
+  --say: 1;
+  grid-area: auto;
+  visibility: visible;
+}
+
+.work[data-status='failed'] .chapters__body {
+  grid-template-rows: 1fr;
+}
