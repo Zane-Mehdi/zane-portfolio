@@ -87,8 +87,14 @@ function Layer({ current, incoming, open, onPick, ref }: LayerProps) {
   );
 }
 
-/** `go` means the page has time to get the devices ready before anyone scrolls to them. */
-export function Work({ go }: { go: boolean }) {
+interface WorkProps {
+  /** True when the page has time to get the devices ready, before anyone scrolls to them. */
+  go: boolean;
+  /** Fires once the devices are ready, or are not coming. */
+  onSettled: (how: 'ready' | 'failed') => void;
+}
+
+export function Work({ go, onSettled }: WorkProps) {
   const section = useRef<HTMLElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -197,6 +203,10 @@ export function Work({ go }: { go: boolean }) {
       removeEventListener('resize', onScroll);
     };
   }, [status, still]);
+
+  useEffect(() => {
+    if (status !== 'waiting') onSettled(status);
+  }, [status, onSettled]);
 
   useEffect(() => {
     if (status !== 'ready') return;

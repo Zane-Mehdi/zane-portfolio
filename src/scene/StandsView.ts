@@ -245,9 +245,10 @@ export class StandsView extends Group {
     return fans;
   }
 
-  celebrate(team: Team) {
+  /** Without a team, the whole ground celebrates. */
+  celebrate(team?: Team) {
     this.uniforms.cheer.value = 0;
-    this.uniforms.side.value = team === 'home' ? -1 : 1;
+    this.uniforms.side.value = !team ? 0 : team === 'home' ? -1 : 1;
   }
 
   /** 0 is a full stadium, 1 has folded away into the grass. */

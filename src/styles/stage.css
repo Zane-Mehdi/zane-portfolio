@@ -6,6 +6,11 @@
   color: var(--chalk);
 }
 
+.stage[data-phase='match'] {
+  /* The top of the crowd, for the bar above it on iPhones. */
+  --sky: #0b3522;
+}
+
 .stage__view {
   position: sticky;
   top: 0;

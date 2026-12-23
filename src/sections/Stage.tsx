@@ -7,8 +7,14 @@ import type { PitchScene } from '../scene/PitchScene';
 type Status = 'loading' | 'ready' | 'failed';
 type Phase = 'match' | 'moving' | 'lineup';
 
-/** `onSettled` fires once the pitch is ready, or is not coming. */
-export function Stage({ onSettled }: { onSettled: () => void }) {
+interface StageProps {
+  /** True once the loading screen is out of the way. */
+  open: boolean;
+  /** Fires once the pitch is ready, or is not coming. */
+  onSettled: (how: 'ready' | 'failed') => void;
+}
+
+export function Stage({ open, onSettled }: StageProps) {
   const section = useRef<HTMLElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const hero = useRef<HTMLDivElement>(null);
@@ -86,14 +92,19 @@ export function Stage({ onSettled }: { onSettled: () => void }) {
   }, [current, status]);
 
   useEffect(() => {
-    if (status !== 'loading') onSettled();
+    if (status !== 'loading') onSettled(status);
   }, [status, onSettled]);
 
   useEffect(() => {
     if (status !== 'ready') return;
-    if (active) scene.current?.start();
+    if (active && open) scene.current?.start();
     else scene.current?.stop();
-  }, [active, status]);
+  }, [active, open, status]);
+
+  // The crowd greets the lights coming on.
+  useEffect(() => {
+    if (open) scene.current?.welcome();
+  }, [open]);
 
   return (
     <section ref={section} className="stage" data-status={status} data-phase={phase} aria-label="Introduction">

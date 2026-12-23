@@ -18,13 +18,7 @@ function subscribe(onChange: () => void) {
 const systemIsStill = () => matchMedia(reduced).matches;
 const isStill = () => systemIsStill() && !('animate' in root.dataset);
 
-try {
-  if (localStorage.getItem('animate')) root.dataset.animate = '';
-} catch {
-  // Storage is blocked, so there is nothing to restore.
-}
-
-/** Lets people whose device asks for less motion turn it on for this site. */
+/** Lets people whose device asks for less motion turn it on for this site. index.html restores it. */
 export function setAnimate(on: boolean) {
   if (on) root.dataset.animate = '';
   else delete root.dataset.animate;

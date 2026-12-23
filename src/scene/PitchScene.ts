@@ -108,8 +108,7 @@ export class PitchScene {
     this.match.onGoal = (team) => {
       opts.onScore({ ...this.match.score }, team);
       this.resetAt = this.time + 2.8;
-      this.stands?.celebrate(team);
-      for (const f of this.figures) if (f.disc.team === team) f.hop = -Math.random() * 0.25;
+      this.cheer(team);
     };
     canvas.addEventListener('pointermove', this.onMove);
     canvas.addEventListener('pointerdown', this.onDown);
@@ -290,6 +289,17 @@ export class PitchScene {
     this.measure();
     await this.layName();
     if (!this.disposed) this.draw(0);
+  }
+
+  /** Without a team, everyone cheers. */
+  private cheer(team?: Team) {
+    this.stands?.celebrate(team);
+    for (const f of this.figures) if (!team || f.disc.team === team) f.hop = -Math.random() * 0.25;
+  }
+
+  /** The whole ground greets whoever has just arrived. */
+  welcome() {
+    if (!this.opts.reducedMotion && this.progress < 0.1) this.cheer();
   }
 
   /** 0 is the match, 1 is the overhead line-up. */

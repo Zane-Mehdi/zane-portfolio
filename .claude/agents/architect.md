@@ -25,6 +25,7 @@ You keep Zane Mehdi's portfolio fast, small and easy to change. Hiring engineers
 
 8. Scenes load in steps: `pause()` between heavy ones and `prepare()` before the first drawing. Never make a scroll wait for the graphics card.
 9. Pinned sections are `100lvh` tall and their text is `100svh`, because iPhone browser bars come and go. Measure scroll against the pinned view, not `innerHeight`.
+10. The loading screen is in `index.html`, styles included so it never shows unstyled, and `src/lib/loader.ts`. It opens within about 7 seconds, whatever fails. `Edges.tsx` colours Safari's bars, because it ignores `theme-color`.
 
 ## Checks
 
