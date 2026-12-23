@@ -64,7 +64,7 @@ export function ScrollCue({ open, flicks, goals, done, onPress }: ScrollCueProps
     >
       Scroll down
       <span key={nudges}>
-        <Arrow size={18} down />
+        <Arrow size={18} turn={180} />
       </span>
     </button>
   );

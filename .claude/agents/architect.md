@@ -20,7 +20,8 @@ You keep Zane Mehdi's portfolio fast, small and easy to change. Hiring engineers
 3. Per-frame values never go through React state. Write to the DOM or the scene directly.
 4. Anything that animates stops when it is off screen or the tab is hidden.
 5. `prefers-reduced-motion` turns off autoplay and scroll pinning, not content.
-6. The page scrolls natively. A touch only blocks scrolling when it starts on a player.
+6. The page scrolls natively. A touch only blocks scrolling when it pulls a player down or sideways.
+   Scroll may start a move but never drives one: the scene plays it on its own clock, and `stop()` finishes it, so nothing can rest half way. Only the hero is pinned, for one screen.
 7. Demos must be honest. The Pacman agent really learns, with the same settings as the original.
 
 8. Scenes load in steps: `pause()` between heavy ones and `prepare()` before the first drawing. Never make a scroll wait for the graphics card.

@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Arrow } from '../components/Arrow';
 import { chapters } from '../content';
 import { useActive, useReducedMotion } from '../lib/hooks';
 import type { DeviceScene, Move } from '../scene/DeviceScene';
 
-/** Share of each chapter's scroll that holds still before the wind-up starts. */
-const HOLD = 0.65;
-/** How far back you have to scroll before it returns to the chapter before. */
-const STICK = 0.08;
+/** How far a finger has to travel sideways to change client, in pixels. */
+const SWIPE = 40;
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const span = (t: number, a: number, b: number) => clamp((t - a) / (b - a));
@@ -21,10 +20,11 @@ interface LayerProps {
   /** Without 3D every client is shown at once. */
   open?: boolean;
   onPick?: (i: number) => void;
+  onStep?: (by: number) => void;
   ref: React.Ref<HTMLDivElement>;
 }
 
-function Layer({ current, incoming, open, onPick, ref }: LayerProps) {
+function Layer({ current, incoming, open, onPick, onStep, ref }: LayerProps) {
   return (
     <div
       ref={ref}
@@ -48,6 +48,28 @@ function Layer({ current, incoming, open, onPick, ref }: LayerProps) {
           </p>
         </header>
         <p className="work__note">3D illustrations, not the real products</p>
+        <div className="work__steps" role="group" aria-label="Clients">
+          <button type="button" aria-label="Previous client" onClick={() => onStep?.(-1)}>
+            <Arrow size={22} turn={-90} />
+          </button>
+          {chapters.map((c, i) => (
+            <button
+              key={c.id}
+              type="button"
+              className="work__pick"
+              aria-label={c.title}
+              aria-current={i === current || undefined}
+              onClick={() => onPick?.(i)}
+            >
+              <span className="chapters__disc">
+                <img src={c.logo} alt="" data-logo={c.id} />
+              </span>
+            </button>
+          ))}
+          <button type="button" aria-label="Next client" onClick={() => onStep?.(1)}>
+            <Arrow size={22} turn={90} />
+          </button>
+        </div>
         <ol className="chapters">
           {chapters.map((c, i) => (
             <li key={c.id} data-on={i === current || undefined}>
@@ -78,11 +100,6 @@ function Layer({ current, incoming, open, onPick, ref }: LayerProps) {
           ))}
         </ol>
       </div>
-      <div className="work__rail" aria-hidden="true">
-        {chapters.map((c, i) => (
-          <i key={c.id} data-on={i === current || undefined} />
-        ))}
-      </div>
     </div>
   );
 }
@@ -96,13 +113,13 @@ interface WorkProps {
 
 export function Work({ go, onSettled }: WorkProps) {
   const section = useRef<HTMLElement>(null);
-  const view = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const base = useRef<HTMLDivElement>(null);
   const edge = useRef<HTMLDivElement>(null);
   const over = useRef<HTMLDivElement>(null);
   const scene = useRef<DeviceScene>(null);
   const chapter = useRef(0);
+  const touch = useRef<{ x: number; y: number }>(undefined);
   const [status, setStatus] = useState<'waiting' | 'ready' | 'failed'>('waiting');
   const [pair, setPair] = useState({ from: 0, to: 0 });
   const near = useActive(section, '100% 0px');
@@ -180,30 +197,6 @@ export function Work({ go, onSettled }: WorkProps) {
     };
   }, [wanted, still, follow]);
 
-  // Scroll decides which chapter it is. The scene plays the move on its own clock.
-  useEffect(() => {
-    const el = section.current!;
-    const onScroll = () => {
-      const travel = el.offsetHeight - view.current!.offsetHeight;
-      const raw = Math.max(0, Math.min(0.9999, -el.getBoundingClientRect().top / travel)) * chapters.length;
-      const now = chapter.current;
-      if (raw >= now + 1 || raw < now - STICK) {
-        chapter.current = Math.floor(raw);
-        if (scene.current) scene.current.goTo(chapter.current);
-        else setPair({ from: chapter.current, to: chapter.current });
-      }
-      const last = chapter.current === chapters.length - 1;
-      scene.current?.setWind(last || still ? 0 : clamp((raw - chapter.current - HOLD) / (1 - HOLD)));
-    };
-    onScroll();
-    addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', onScroll);
-    return () => {
-      removeEventListener('scroll', onScroll);
-      removeEventListener('resize', onScroll);
-    };
-  }, [status, still]);
-
   useEffect(() => {
     if (status !== 'waiting') onSettled(status);
   }, [status, onSettled]);
@@ -214,11 +207,26 @@ export function Work({ go, onSettled }: WorkProps) {
     else scene.current?.stop();
   }, [active, status]);
 
-  // The view is pinned, so an instant scroll goes unseen and one direct move plays.
-  const jump = (i: number) => {
-    const el = section.current!;
-    const travel = el.offsetHeight - view.current!.offsetHeight;
-    scrollTo({ top: el.offsetTop + ((i + 0.3) / chapters.length) * travel, behavior: 'instant' });
+  /** The scene plays the move on its own clock. */
+  const pick = (i: number) => {
+    chapter.current = i;
+    if (scene.current) scene.current.goTo(i);
+    else setPair({ from: i, to: i });
+  };
+  const step = (by: number) => pick((chapter.current + by + chapters.length) % chapters.length);
+
+  // The browser keeps vertical swipes for scrolling, and cancels the pointer when it takes one.
+  const onDown = (e: React.PointerEvent) => {
+    // Swipes from the very edge belong to the browser's own back and forward.
+    const edge = Math.min(e.clientX, innerWidth - e.clientX) < 24;
+    touch.current = e.pointerType !== 'mouse' && e.isPrimary && !edge ? { x: e.clientX, y: e.clientY } : undefined;
+  };
+  const onUp = (e: React.PointerEvent) => {
+    if (!touch.current || !e.isPrimary) return;
+    const across = e.clientX - touch.current.x;
+    const down = e.clientY - touch.current.y;
+    touch.current = undefined;
+    if (Math.abs(across) > Math.max(SWIPE, Math.abs(down))) step(across < 0 ? 1 : -1);
   };
 
   const moving = pair.from !== pair.to;
@@ -231,8 +239,16 @@ export function Work({ go, onSettled }: WorkProps) {
       data-client={chapters[pair.from].id}
       aria-labelledby="work-title"
     >
-      <div ref={view} className="work__view">
-        <Layer ref={base} current={pair.from} open={status === 'failed'} onPick={jump} />
+      <p className="work__said" aria-live="polite">
+        {chapters[pair.to].title}, {pair.to + 1} of {chapters.length}
+      </p>
+      <div
+        className="work__view"
+        onPointerDown={onDown}
+        onPointerUp={onUp}
+        onPointerCancel={() => (touch.current = undefined)}
+      >
+        <Layer ref={base} current={pair.from} open={status === 'failed'} onPick={pick} onStep={step} />
         {moving && (
           <>
             <div

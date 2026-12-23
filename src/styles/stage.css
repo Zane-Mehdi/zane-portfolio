@@ -1,7 +1,8 @@
 .stage {
   position: relative;
-  height: 290vh;
-  height: 290svh;
+  height: 200vh;
+  /* One screen of scroll while the view is pinned, so a swipe or a press of Space lands on the line-up. */
+  height: calc(100lvh + 100svh);
   background: var(--turf);
   color: var(--chalk);
 }
@@ -9,6 +10,19 @@
 .stage[data-phase='match'] {
   /* The top of the crowd, for the bar above it on iPhones. */
   --sky: #0b3522;
+}
+
+.stage[data-status='ready'][data-phase='moving'] {
+  --sky: var(--turf);
+}
+
+/* The pitch turns blue behind a chalk line. The canvas draws that, and this follows it. */
+.stage[data-status='ready'][data-turf='blue'] {
+  background: var(--blue);
+}
+
+.stage[data-status='ready'][data-phase='lineup'] {
+  --sky: var(--blue);
 }
 
 .stage__view {
@@ -63,7 +77,7 @@
   transition: opacity 0.4s;
 }
 
-.stage[data-phase='lineup'] .nav::before {
+.stage[data-turf='blue'] .nav::before {
   opacity: 0;
 }
 
@@ -326,6 +340,10 @@
   line-height: 1;
 }
 
+.lineup .segmented__track {
+  background: var(--blue-deep);
+}
+
 .lineup__labels li {
   position: absolute;
   top: 0;
@@ -427,6 +445,18 @@
   }
 }
 
+@media (max-width: 480px) {
+  .lineup__note {
+    min-height: 4.65em;
+    font-size: 0.92rem;
+  }
+
+  .lineup__labels span {
+    padding-inline: 0.35rem;
+    font-size: 0.75rem;
+  }
+}
+
 @media (max-width: 400px) {
   .nav__home {
     display: none !important;
@@ -513,6 +543,7 @@
   position: relative;
   height: auto;
   padding: 3rem var(--gutter);
+  background: var(--blue);
   opacity: 1;
   pointer-events: auto;
 }
@@ -532,10 +563,4 @@
 
 .stage[data-status='failed'] .lineup__labels li {
   position: static;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:not([data-animate]) .stage {
-    height: 200svh;
-  }
 }

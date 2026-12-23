@@ -27,7 +27,7 @@ export function Edges({ open }: { open: boolean }) {
     paint();
     // Clients change colour on their own clock, after the scroll has stopped.
     const watcher = new MutationObserver(paint);
-    for (const s of sections) watcher.observe(s, { attributeFilter: ['data-client', 'data-phase'] });
+    for (const s of sections) watcher.observe(s, { attributeFilter: ['data-client', 'data-phase', 'data-turf'] });
     addEventListener('scroll', paint, { passive: true });
     addEventListener('resize', paint);
     return () => {

@@ -7,7 +7,6 @@ const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 /** Appears when you scroll back up, or reach the end of the page. */
 export function BackToTop() {
   const [shown, setShown] = useState(false);
-  const [raise, setRaise] = useState(0);
   const curtain = useRef<HTMLDivElement>(null);
   const still = useReducedMotion();
 
@@ -19,17 +18,12 @@ export function BackToTop() {
       up = y < last ? up + last - y : 0;
       const down = y > last;
       last = y;
-      const work = document.getElementById('work')!.getBoundingClientRect();
-      const started = work.top < innerHeight / 2;
+      // Not before the clients are done with, whose buttons sit where this one goes.
+      const started = document.getElementById('work')!.getBoundingClientRect().bottom < innerHeight / 2;
       const end = document.documentElement.scrollHeight - innerHeight - y < 120;
       if (!started) setShown(false);
       else if (end || up > 24) setShown(true);
       else if (down) setShown(false);
-
-      // On phones the client's name sits at the bottom, so stay above it.
-      const text = document.querySelector('.chapters')!.getBoundingClientRect();
-      const inWay = text.right > innerWidth - 80 && work.top <= 0 && work.bottom > innerHeight * 0.6;
-      setRaise(inWay ? innerHeight - text.top + 12 : 0);
     };
     addEventListener('scroll', onScroll, { passive: true });
     return () => removeEventListener('scroll', onScroll);
@@ -54,7 +48,6 @@ export function BackToTop() {
         aria-label="Back to top"
         data-shown={shown || undefined}
         inert={!shown}
-        style={raise ? { bottom: raise } : undefined}
         onClick={() => void go()}
       >
         <Arrow size={22} />

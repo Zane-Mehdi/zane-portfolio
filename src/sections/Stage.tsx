@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollCue } from '../components/ScrollCue';
 import { Segmented } from '../components/Segmented';
 import { lineups, links, yearsOfExperience } from '../content';
 import { setAnimate, useActive, useReducedMotion, useSystemReducedMotion } from '../lib/hooks';
-import { glideTo } from '../lib/scroll';
 import type { PitchScene } from '../scene/PitchScene';
 
 type Status = 'loading' | 'ready' | 'failed';
+/** The move starts this far into the scroll, in screens, and plays back this near the top. */
+const GO = 0.08;
+const BACK = 0.03;
+/** How far through the move the pitch starts to turn blue, once the stands are down. */
+const BLUE_FROM = 0.34;
+
 type Phase = 'match' | 'moving' | 'lineup';
 
 interface StageProps {
@@ -26,9 +31,10 @@ export function Stage({ open, onSettled }: StageProps) {
   const scene = useRef<PitchScene>(null);
   const played = useRef(false);
   const arriving = useRef(false);
-  const stopGlide = useRef<() => void>(undefined);
+  const lined = useRef(false);
   const [status, setStatus] = useState<Status>('loading');
   const [phase, setPhase] = useState<Phase>('match');
+  const [blue, setBlue] = useState(false);
   const [lineup, setLineup] = useState(0);
   const [score, setScore] = useState({ home: 0, away: 0 });
   const [flicks, setFlicks] = useState(0);
@@ -38,6 +44,13 @@ export function Stage({ open, onSettled }: StageProps) {
   const systemStill = useSystemReducedMotion();
   const active = useActive(section);
   const current = lineups[lineup];
+
+  /** The text, links and Safari's bars all go by how far the move has got. */
+  const follow = useCallback((p: number) => {
+    setPhase(p < 0.12 ? 'match' : p < 0.86 ? 'moving' : 'lineup');
+    setBlue(p >= BLUE_FROM);
+    if (p >= 0.12) setScrolledOn(true);
+  }, []);
 
   // Load three.js only once the page has painted.
   useEffect(() => {
@@ -51,11 +64,13 @@ export function Stage({ open, onSettled }: StageProps) {
           reducedMotion,
           labels: [...labels.current!.children] as HTMLElement[],
           visibleHeight: () => hero.current!.clientHeight,
+          blueFrom: BLUE_FROM,
           onScore: (next) => {
             setScore(next);
             // The match also plays itself, so only count goals once someone has joined in.
             if (played.current) setGoals((n) => n + 1);
           },
+          onProgress: follow,
           onFlick: () => {
             played.current = true;
             setFlicks((n) => n + 1);
@@ -80,19 +95,17 @@ export function Stage({ open, onSettled }: StageProps) {
       scene.current = null;
       setStatus('loading');
     };
-  }, [reducedMotion]);
+  }, [reducedMotion, follow]);
 
-  // Scroll drives the camera. Values go straight to the scene, not through state.
+  // Scroll only says which end. The scene plays the move on its own clock, so it always finishes.
   useEffect(() => {
-    const el = section.current!;
     const onScroll = () => {
-      const travel = el.offsetHeight - view.current!.offsetHeight;
-      const scrolled = Math.max(0, Math.min(1, -el.getBoundingClientRect().top / travel));
-      let p = Math.max(0, Math.min(1, (scrolled - 0.03) / 0.6));
-      if (reducedMotion) p = p < 0.5 ? 0 : 1;
-      scene.current?.setProgress(p);
-      setPhase(p < 0.12 ? 'match' : p < 0.86 ? 'moving' : 'lineup');
-      if (p >= 0.12) setScrolledOn(true);
+      const scrolled = -section.current!.getBoundingClientRect().top / view.current!.offsetHeight;
+      if (scrolled > GO) lined.current = true;
+      else if (scrolled < BACK) lined.current = arriving.current = false;
+      const end = lined.current ? 1 : 0;
+      if (scene.current) scene.current.goTo(end);
+      else follow(end);
     };
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
@@ -101,7 +114,7 @@ export function Stage({ open, onSettled }: StageProps) {
       removeEventListener('scroll', onScroll);
       removeEventListener('resize', onScroll);
     };
-  }, [reducedMotion, status]);
+  }, [status, follow]);
 
   useEffect(() => {
     scene.current?.setFormation(current.rows.map((row) => row.length));
@@ -122,8 +135,6 @@ export function Stage({ open, onSettled }: StageProps) {
     if (open) scene.current?.welcome();
   }, [open]);
 
-  useEffect(() => () => stopGlide.current?.(), []);
-
   // Whoever pressed the button carries on from the heading it took them to.
   useEffect(() => {
     if (phase !== 'lineup' || !arriving.current) return;
@@ -137,17 +148,21 @@ export function Stage({ open, onSettled }: StageProps) {
       heading.current?.focus({ preventScroll: true });
       return;
     }
-    const el = section.current!;
-    // Just past the point where the line-up is in place.
-    const top = el.offsetTop + 0.66 * (el.offsetHeight - view.current!.offsetHeight);
+    // The view is pinned, so an instant scroll goes unseen and the move plays. The next scroll moves the page.
     arriving.current = true;
-    stopGlide.current?.();
-    if (reducedMotion) scrollTo({ top, behavior: 'instant' });
-    else stopGlide.current = glideTo(top, 1100, () => (arriving.current = false));
+    const el = section.current!;
+    scrollTo({ top: el.offsetTop + el.offsetHeight - view.current!.offsetHeight, behavior: 'instant' });
   };
 
   return (
-    <section ref={section} className="stage" data-status={status} data-phase={phase} aria-label="Introduction">
+    <section
+      ref={section}
+      className="stage"
+      data-status={status}
+      data-phase={phase}
+      data-turf={blue ? 'blue' : undefined}
+      aria-label="Introduction"
+    >
       <div ref={view} className="stage__view">
         <canvas key={String(reducedMotion)} ref={canvas} aria-hidden="true" />
 

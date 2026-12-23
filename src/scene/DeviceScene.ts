@@ -166,7 +166,7 @@ export interface Move {
 /**
  * A phone and a laptop that hand over to each other. Moving between chapters is
  * one flick: a ball leaves the old world, lands on the next screen, and the new
- * client's colour spreads from that spot. Scroll starts it, a clock plays it.
+ * client's colour spreads from that spot. A press or a swipe starts it, a clock plays it.
  */
 export class DeviceScene {
   /** Fires when a transition starts, and again with `to` equal to `from` when it ends. */
@@ -186,8 +186,6 @@ export class DeviceScene {
   private t = 0;
   private rate = 1;
   private next?: number;
-  private wind = 0;
-  private wound = 0;
   private flick!: Mesh;
   private launch = new Vector3();
   private circle = { x: 0, y: 0, r: 0 };
@@ -520,7 +518,6 @@ export class DeviceScene {
 
   /** Moves to a chapter. Without a running clock it goes straight there. */
   goTo(chapter: number) {
-    this.wind = 0;
     if (!this.frame) {
       this.settle(chapter);
       return this.draw(0);
@@ -540,11 +537,6 @@ export class DeviceScene {
     }
   }
 
-  /** 0 to 1: how far the device leans back before it lets go. */
-  setWind(amount: number) {
-    if (this.from === this.to) this.wind = amount;
-  }
-
   private begin(chapter: number) {
     this.to = chapter;
     this.t = 0;
@@ -557,7 +549,6 @@ export class DeviceScene {
   private settle(chapter: number) {
     this.from = this.to = chapter;
     this.t = 0;
-    this.wound = 0;
     const { next } = this;
     this.next = undefined;
     this.onChange(chapter, chapter);
@@ -579,6 +570,10 @@ export class DeviceScene {
   stop() {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+    if (this.disposed || this.from === this.to) return;
+    // Nobody sees the rest of the move, so nothing waits half way.
+    this.settle(this.next ?? (this.rate < 0 ? this.from : this.to));
+    this.draw(0);
   }
 
   dispose() {
@@ -618,7 +613,6 @@ export class DeviceScene {
     }
     const { from, to, t } = this;
     const moving = from !== to;
-    this.wound += (this.wind - this.wound) * (1 - Math.exp(-10 * dt));
 
     this.placeCamera(dt, mix(SPANS[from], SPANS[to], inOutCubic(span(t, 0.05, 0.48))));
     this.placeDevice('phone', this.phone, this.narrow ? NARROW_PHONE_POSES : PHONE_POSES);
@@ -701,12 +695,11 @@ export class DeviceScene {
       device.position.y += Math.sin(this.time * 0.9) * 0.05;
     } else device.quaternion.multiply(this.q.setFromAxisAngle(this.yAxis, sway * 0.7));
 
-    // Leaning back before the flick, then giving a little as the ball lands.
+    // Giving a little as the ball lands.
     const lands = t >= 0.5 && CAST[to].lead === name && from !== to ? span(t, 0.5, 0.8) : 0;
     const give = Math.sin(lands * Math.PI * 2.5) * (1 - lands) ** 2;
-    const lean = CAST[from].lead === name ? this.wound * 0.1 * (1 - span(t, 0, 0.2)) : 0;
     device.position.y -= give * 0.16;
-    device.quaternion.premultiply(this.q.setFromAxisAngle(this.xAxis, -lean - give * 0.09));
+    device.quaternion.premultiply(this.q.setFromAxisAngle(this.xAxis, -give * 0.09));
     device.updateMatrixWorld();
   }
 
@@ -719,12 +712,10 @@ export class DeviceScene {
   }
 
   private placeBall() {
-    const { from, to, t, flick, wound } = this;
+    const { from, to, t, flick } = this;
     if (from === to) {
-      // It surfaces as the scroll winds up.
-      this.touch(from, 0.2 + wound * 0.75, flick.position);
-      flick.scale.setScalar(Math.max(0.001, smooth(clamp(wound * 1.6))));
-      flick.visible = wound > 0.01;
+      this.touch(from, 0.2, flick.position);
+      flick.visible = false;
       return;
     }
     const k = span(t, 0.05, 0.5);
@@ -757,7 +748,6 @@ export class DeviceScene {
     const tan = Math.tan((FOV * Math.PI) / 360);
     const { top, bottom } = this.clear;
     const free = Math.max(120, h - top - bottom);
-    // Narrow screens also leave a little room for the marker down the right edge.
     let distance = Math.max(DISTANCE, (units * (narrow ? 1.07 : 1)) / (2 * tan * room));
     if (narrow) distance = Math.max(distance, (TALL * h) / (2 * tan * free));
     const pixels = h / (2 * tan * distance);

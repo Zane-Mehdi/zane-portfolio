@@ -24,11 +24,14 @@ import { COLORS, createSquad, pickLook } from './kit';
 import { Match, PITCH, type Disc, type Team } from './physics';
 import { createRenderer, isPhone, pause, prepare, roomLight } from './renderer';
 import { StandsView } from './StandsView';
+import { Sweep } from './sweep';
 import { createGoal, createMarkings, createTable } from './table';
 import { ballTexture, markingsTexture, nameTexture } from './textures';
 
 const FOV = 32;
 const STEP = 1 / 120;
+/** Seconds from the match to the line-up, or back. */
+const MOVE = 1.3;
 const FIGURE_SCALE = 1.14;
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
@@ -55,8 +58,12 @@ export interface PitchOptions {
   labels: HTMLElement[];
   /** How much of the canvas is always in view, whatever the browser's bars do. */
   visibleHeight: () => number;
+  /** The progress at which the pitch starts to turn blue. */
+  blueFrom: number;
   onScore: (score: { home: number; away: number }, by: Team) => void;
   onFlick: () => void;
+  /** Fires as the move plays, from 0 at the match to 1 at the line-up. */
+  onProgress: (p: number) => void;
 }
 
 export class PitchScene {
@@ -67,6 +74,8 @@ export class PitchScene {
   private figures: Figure[] = [];
   private ball!: Mesh;
   private stands?: StandsView;
+  private sweep = new Sweep();
+  private rows?: number[];
   private name?: Mesh<PlaneGeometry, MeshLambertMaterial>;
   private nameIsPortrait?: boolean;
   private ring!: Mesh<RingGeometry, MeshBasicMaterial>;
@@ -78,6 +87,8 @@ export class PitchScene {
   private canvasHeight = 1;
   private portrait = false;
   private progress = 0;
+  /** The end it is at, or on its way to. */
+  private end: 0 | 1 = 0;
   private pointer = new Vector2(0, 0);
   private look = new Vector2(0, 0);
   private hovered?: Figure;
@@ -149,12 +160,15 @@ export class PitchScene {
     sun.shadow.radius = 3;
     scene.add(sun);
 
-    scene.add(createTable(anisotropy), createMarkings(markingsTexture(anisotropy, isPhone() ? 120 : 200)));
+    const table = createTable(anisotropy);
+    this.sweep.turf(table.material);
+    scene.add(table, createMarkings(markingsTexture(anisotropy, isPhone() ? 120 : 200)));
     for (const side of [-1, 1]) scene.add(createGoal(side));
 
     await pause();
 
     const plastic = new MeshStandardMaterial({ vertexColors: true, roughness: 0.38 });
+    this.sweep.kit(plastic);
     const squad = createSquad();
     this.match.discs.forEach((disc, i) => {
       if (disc.team === 'ball') return;
@@ -289,7 +303,9 @@ export class PitchScene {
   async resize() {
     const { clientWidth, clientHeight } = this.canvas;
     if (clientWidth === this.width && clientHeight === this.canvasHeight) return;
+    const { portrait } = this;
     this.measure();
+    if (this.rows && portrait !== this.portrait) this.setFormation(this.rows);
     await this.layName();
     if (!this.disposed) this.draw(0);
   }
@@ -305,27 +321,37 @@ export class PitchScene {
     if (!this.opts.reducedMotion && this.progress < 0.1) this.cheer();
   }
 
-  /** 0 is the match, 1 is the overhead line-up. */
-  setProgress(p: number) {
-    const progress = clamp(p);
-    if (progress === this.progress) return;
-    this.progress = progress;
-    if (!this.frame && !this.disposed) this.draw(0);
+  /** 0 is the match, 1 is the overhead line-up. Without a running clock it goes straight there. */
+  goTo(end: 0 | 1) {
+    this.end = end;
+    if (!this.frame || this.opts.reducedMotion) this.finish();
+  }
+
+  /** Nobody sees the rest of the move, so nothing waits half way. */
+  private finish() {
+    if (this.disposed || this.progress === this.end) return;
+    this.progress = this.end;
+    this.opts.onProgress(this.progress);
+    this.draw(0);
   }
 
   /** Rows run from goalkeeper to attack, matching the content file. */
   setFormation(rows: number[]) {
+    this.rows = rows;
     const home = this.figures.filter((f) => f.disc.team === 'home');
     let i = 0;
     rows.forEach((count, row) => {
       const x = mix(-6.9, 5.6, row / (rows.length - 1));
-      const spread = count === 1 ? 0 : count === 2 ? 3.6 : count === 3 ? 6.4 : 8;
+      const spread =
+        count === 1 ? 0 : count === 2 ? 3.6 : count === 3 ? (this.portrait ? 7.6 : 6.4) : this.portrait ? 8.8 : 8;
       for (let k = 0; k < count; k++) {
         const f = home[i++];
         if (!f) return;
         // Defenders and midfielders curve forward at the edges. Attackers come to a point.
         const wide = count > 2 && (k === 0 || k === count - 1);
-        f.spotX = x + (wide ? (row === rows.length - 1 ? -0.7 : 0.45) : 0);
+        // On a tall screen a midfield four stands in a zigzag, so its labels clear each other.
+        const zigzag = this.portrait && count === 4 && row === 2;
+        f.spotX = x + (zigzag ? (k % 2 ? -0.95 : 0.4) : wide ? (row === rows.length - 1 ? -0.7 : 0.45) : 0);
         f.spotZ = count === 1 ? 0 : mix(-spread / 2, spread / 2, k / (count - 1));
         if (this.progress > 0.5 && !this.opts.reducedMotion) f.hop = -k * 0.05;
       }
@@ -348,6 +374,7 @@ export class PitchScene {
   stop() {
     cancelAnimationFrame(this.frame);
     this.frame = 0;
+    this.finish();
   }
 
   dispose() {
@@ -481,8 +508,13 @@ export class PitchScene {
 
   private draw(dt: number) {
     this.time += dt;
+    if (dt && this.progress !== this.end) {
+      this.progress = clamp(this.progress + (this.end ? dt : -dt) / MOVE);
+      this.opts.onProgress(this.progress);
+    }
     if (this.progress < 0.3) this.play(dt);
     this.placeCamera(dt);
+    this.sweep.set((this.progress - this.opts.blueFrom) / 0.48, this.portrait);
     this.placePieces(dt);
     this.stands?.setFold(ease(clamp((this.progress - 0.03) / 0.36)));
     if (this.progress < 0.6) this.stands?.update(this.opts.reducedMotion ? 0 : dt, this.match.ball.x);
@@ -551,7 +583,7 @@ export class PitchScene {
     camera.up.set(fx, 0, fz);
     camera.lookAt(0, 0, 0);
     const sx = portrait ? 0 : -((1 - share) / 2) * t;
-    const sy = portrait ? mix(0.029 + 57.5 / h, -0.13, t) : mix(0.062, 0, t);
+    const sy = portrait ? mix(0.029 + 57.5 / h, h < 720 ? -0.17 : -0.13, t) : mix(0.062, 0, t);
     camera.setViewOffset(w, h, sx * w, sy * h, w, this.canvasHeight);
   }
 

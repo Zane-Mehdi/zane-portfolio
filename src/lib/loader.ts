@@ -79,6 +79,8 @@ export function useLoader(pitch: Settled, clients: Settled) {
     const show = () => {
       root.inert = false;
       setOpen(true);
+      // A link such as /#work. The browser looked for it before the page was here.
+      if (!scrollY) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
     };
     void (still ? runStill : run)(loader, show).then(() => loader.remove());
   }, [still]);
