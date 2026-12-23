@@ -89,14 +89,12 @@ export function markingsTexture(anisotropy: number, px: number) {
     ctx.strokeRect(s === -1 ? -L : L - 2.5, -3.1, 2.5, 6.2);
     ctx.strokeRect(s === -1 ? -L : L - 0.85, -1.45, 0.85, 2.9);
     dot(ctx, s * (L - 1.7), 0);
-    ctx.save();
+    // Only the part outside the box. Safari can ignore a clip here and show the whole circle.
+    const middle = s === -1 ? 0 : Math.PI;
+    const reach = Math.acos((2.5 - 1.7) / 1.4);
     ctx.beginPath();
-    ctx.rect(s === -1 ? -L + 2.5 : -L, -W, 2 * L - 2.5, 2 * W);
-    ctx.clip();
-    ctx.beginPath();
-    ctx.arc(s * (L - 1.7), 0, 1.4, 0, Math.PI * 2);
+    ctx.arc(s * (L - 1.7), 0, 1.4, middle - reach, middle + reach);
     ctx.stroke();
-    ctx.restore();
     for (const t of [-1, 1]) {
       const from = s === -1 ? (t === -1 ? 0 : -Math.PI / 2) : t === -1 ? Math.PI / 2 : Math.PI;
       ctx.beginPath();
